@@ -9,4 +9,5 @@ dependencies = [
     "gunicorn>=26.0.0",
     "psycopg>=3.3.4",
     "python-decouple>=3.8",
+    "whitenoise>=6.12.0",
 ]
