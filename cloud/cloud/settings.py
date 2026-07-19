@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Local apps
     "accounts",
+    "langlearn",
 ]
 
 MIDDLEWARE = [
@@ -128,8 +129,14 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = "static/"
-
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+
+# Media files (user-uploaded content)
+# https://docs.djangoproject.com/en/6.0/ref/settings/#media-root
+
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "mediafiles"
 
 
 # Substituting a custom user model
@@ -137,6 +144,19 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-user-model
 
 AUTH_USER_MODEL = "accounts.User"
+
+
+# Storages
+# https://docs.djangoproject.com/en/6.0/ref/settings/#std-setting-STORAGES
+
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
 
 
 # Production settings
@@ -165,6 +185,18 @@ if ENVIRONMENT == "production":
         MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,
         "whitenoise.middleware.WhiteNoiseMiddleware",
     )
+
+    # Django Storages settings
+    # https://django-storages.readthedocs.io/en/latest/backends/amazon-S3.html
+
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": config("MEDIA_BUCKET_NAME", default=""),
+            "access_key": config("MEDIA_ACCESS_KEY", default=""),
+            "secret_key": config("MEDIA_SECRET_KEY", default=""),
+        },
+    }
 
     # Sentry
     # https://docs.sentry.io/platforms/python/configuration/environments/
