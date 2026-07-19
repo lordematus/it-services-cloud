@@ -195,6 +195,7 @@ if ENVIRONMENT == "production":
             "bucket_name": config("MEDIA_BUCKET_NAME", default=""),
             "access_key": config("MEDIA_ACCESS_KEY", default=""),
             "secret_key": config("MEDIA_SECRET_KEY", default=""),
+            "endpoint_url": config("MEDIA_ENDPOINT_URL", default=""),
         },
     }
 
