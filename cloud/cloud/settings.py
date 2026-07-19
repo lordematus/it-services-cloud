@@ -139,6 +139,7 @@ AUTH_USER_MODEL = 'accounts.User'
 # Production settings
 # https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/#deployment-checklist
 # https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/#https
+# https://cheatsheetseries.owasp.org/cheatsheets/Django_Security_Cheat_Sheet.html
 
 if ENVIRONMENT == 'production':
     DEBUG = False
@@ -151,6 +152,8 @@ if ENVIRONMENT == 'production':
     SECURE_HSTS_SECONDS = 2_592_000  # 30 days
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'SAMEORIGIN'
 
     # Whitenoise settings
     # https://whitenoise.readthedocs.io/en/latest/django.html
