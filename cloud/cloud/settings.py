@@ -12,7 +12,6 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import sentry_sdk
-import secrets
 from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -27,8 +26,8 @@ ENVIRONMENT = config('ENVIRONMENT', default='development')
 # SECRET KEY: keep the secret key used in production secret!
 # DEBUG: don't run with debug turned on in production!
 
+SECRET_KEY = config('SECRET_KEY', default='django-insecure-gg-nm$w#8kl5pzk&p1&cy&af%h_=v4%f(ttzyonrsatj2ubadg')
 DEBUG = True
-SECRET_KEY = 'django-insecure-gg-nm$w#8kl5pzk&p1&cy&af%h_=v4%f(ttzyonrsatj2ubadg'
 ALLOWED_HOSTS = []
 
 
@@ -143,7 +142,6 @@ AUTH_USER_MODEL = 'accounts.User'
 
 if ENVIRONMENT == 'production':
     DEBUG = False
-    SECRET_KEY = secrets.token_urlsafe(50)
     ALLOWED_HOSTS = ['*']
 
     CSRF_COOKIE_SECURE = True
