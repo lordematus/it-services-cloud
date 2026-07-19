@@ -12,3 +12,6 @@ dependencies = [
     "sentry-sdk>=2.66.0",
     "whitenoise>=6.12.0",
 ]
+
+[tool.ruff]
+extend-exclude = ["*/migrations/*"]

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from accounts.forms import UserCreationForm, UserChangeForm
+from accounts.forms import UserChangeForm, UserCreationForm
 from accounts.models import User
 
 

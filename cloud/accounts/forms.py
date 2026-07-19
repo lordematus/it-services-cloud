@@ -6,10 +6,10 @@ from .models import User
 class UserCreationForm(auth_forms.UserCreationForm):
     class Meta:
         model = User
-        fields = ('username', 'email')
+        fields = ("username", "email")
 
 
 class UserChangeForm(auth_forms.UserChangeForm):
     class Meta:
         model = User
-        fields = ('username', 'email')
+        fields = ("username", "email")
