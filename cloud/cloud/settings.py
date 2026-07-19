@@ -12,22 +12,24 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import sentry_sdk
+import secrets
 from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+ENVIRONMENT = config('ENVIRONMENT', default='development')
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-gg-nm$w#8kl5pzk&p1&cy&af%h_=v4%f(ttzyonrsatj2ubadg')
+# SECRET KEY: keep the secret key used in production secret!
+# DEBUG: don't run with debug turned on in production!
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = config('DEBUG', default=True, cast=bool)
-
-ALLOWED_HOSTS = ['*']
+DEBUG = True
+SECRET_KEY = 'django-insecure-gg-nm$w#8kl5pzk&p1&cy&af%h_=v4%f(ttzyonrsatj2ubadg'
+ALLOWED_HOSTS = []
 
 
 # Application definition
@@ -46,7 +48,6 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -128,28 +129,57 @@ STATIC_URL = 'static/'
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-STATICFILES_DIRS = [BASE_DIR / 'static']
 
-
-# 
-# 
+# Substituting a custom user model
+# https://docs.djangoproject.com/en/6.0/topics/auth/customizing/#substituting-a-custom-user-model
+# https://docs.djangoproject.com/en/6.0/ref/settings/#auth-user-model
 
 AUTH_USER_MODEL = 'accounts.User'
 
-sentry_sdk.init(
-    dsn=config('SENTRY_DSN', default=''),
-    # Add data like request headers and IP for users,
-    # see https://docs.sentry.io/platforms/python/data-management/data-collected/ for more info
-    send_default_pii=True,
-    # Enable sending logs to Sentry
-    enable_logs=True,
-    # Set traces_sample_rate to 1.0 to capture 100%
-    # of transactions for tracing.
-    traces_sample_rate=1.0,
-    # Set profile_session_sample_rate to 1.0 to profile 100%
-    # of profile sessions.
-    profile_session_sample_rate=1.0,
-    # Set profile_lifecycle to "trace" to automatically
-    # run the profiler on when there is an active transaction
-    profile_lifecycle="trace",
-)
+
+# Production settings
+# https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/#deployment-checklist
+# https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/#https
+
+if ENVIRONMENT == 'production':
+    DEBUG = False
+    SECRET_KEY = secrets.token_urlsafe(50)
+    ALLOWED_HOSTS = ['*']
+
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 2_592_000  # 30 days
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+
+    # Whitenoise settings
+    # https://whitenoise.readthedocs.io/en/latest/django.html
+
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index('django.middleware.security.SecurityMiddleware') + 1,
+        'whitenoise.middleware.WhiteNoiseMiddleware',
+    )
+
+    # Sentry
+    # https://docs.sentry.io/platforms/python/configuration/environments/
+    # https://docs.sentry.io/platforms/python/integrations/django/
+
+    sentry_sdk.init(
+        dsn=config('SENTRY_DSN', default=''),
+        environment=ENVIRONMENT,
+        # Add data like request headers and IP for users,
+        # see https://docs.sentry.io/platforms/python/data-management/data-collected/ for more info
+        send_default_pii=True,
+        # Enable sending logs to Sentry
+        enable_logs=True,
+        # Set traces_sample_rate to 1.0 to capture 100%
+        # of transactions for tracing.
+        traces_sample_rate=1.0,
+        # Set profile_session_sample_rate to 1.0 to profile 100%
+        # of profile sessions.
+        profile_session_sample_rate=1.0,
+        # Set profile_lifecycle to "trace" to automatically
+        # run the profiler on when there is an active transaction
+        profile_lifecycle="trace",
+    )
