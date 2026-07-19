@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+import sentry_sdk
 from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -134,3 +135,10 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 # 
 
 AUTH_USER_MODEL = 'accounts.User'
+
+sentry_sdk.init(
+    dsn=config('SENTRY_DSN', default=''),
+    # Add data like request headers and IP for users,
+    # see https://docs.sentry.io/platforms/python/data-management/data-collected/ for more info
+    send_default_pii=True,
+)
