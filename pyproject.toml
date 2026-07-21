@@ -8,6 +8,7 @@ dependencies = [
     "django>=6.0.7",
     "django-storages[s3]>=1.14.6",
     "gunicorn>=26.0.0",
+    "pillow>=12.3.0",
     "psycopg>=3.3.4",
     "python-decouple>=3.8",
     "sentry-sdk>=2.66.0",

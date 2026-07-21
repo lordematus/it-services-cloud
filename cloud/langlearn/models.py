@@ -46,3 +46,15 @@ class Text(models.Model):
 
     def __str__(self):
         return f"[{self.id}] {self.collection.name}"
+
+
+class WordCard(models.Model):
+    term = models.CharField(max_length=255)
+    meaning = models.CharField(max_length=255, blank=True, default="")
+    example = models.CharField(max_length=255, blank=True, default="")
+    audio = models.FileField(upload_to=model_upload_to, null=True, blank=True)
+    image = models.ImageField(upload_to=model_upload_to, null=True, blank=True)
+    level = models.CharField(max_length=2, choices=Levels.choices, default=Levels.A1)
+    language = models.CharField(
+        max_length=2, choices=Languages.choices, default=Languages.ENGLISH
+    )
