@@ -58,3 +58,9 @@ class WordCard(models.Model):
     language = models.CharField(
         max_length=2, choices=Languages.choices, default=Languages.ENGLISH
     )
+
+
+class PhraseCard(models.Model):
+    phrase = models.CharField(max_length=255)
+    meaning = models.CharField(max_length=255, blank=True, default="")
+    audio = models.FileField(upload_to=model_upload_to, null=True, blank=True)
