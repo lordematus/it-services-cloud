@@ -18,3 +18,8 @@ def qa(ctx):
 @task
 def gen_secret_key(ctx):
     ctx.run('python -c "import secrets; print(secrets.token_urlsafe(50))"')
+
+
+@task
+def setup_ci(ctx):
+    ctx.run("git config core.hooksPath automation")
