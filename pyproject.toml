@@ -17,3 +17,16 @@ dependencies = [
 
 [tool.ruff]
 extend-exclude = ["*/migrations/*"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "cloud.settings"
+pythonpath = ["cloud"]
+addopts = "-n auto"
+
+[dependency-groups]
+dev = [
+    "model-bakery>=1.24.0",
+    "pytest>=9.1.1",
+    "pytest-django>=4.12.0",
+    "pytest-xdist>=3.8.0",
+]
