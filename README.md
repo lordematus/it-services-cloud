@@ -1,6 +1,7 @@
-### Useful commands
+### Available tasks
 
-- Generate a new token: `python -c "import secrets; print(secrets.token_urlsafe(50))"`
-- Using ruff to check project organization: `uvx ruff check`
-- Automatically sort imports: `uvx ruff check --select I --fix`
-- Automatically format: `uvx ruff format`
+Run tasks using `uvx invoke <task>`:
+
+- `fmt` — Sort imports and format code with ruff
+- `qa` — Run linting, Django checks, migration check, and tests
+- `gen-secret-key` — Generate a secure secret key

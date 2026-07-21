@@ -13,3 +13,8 @@ def qa(ctx):
     ctx.run("uv run python cloud/manage.py check")
     ctx.run("uv run python cloud/manage.py makemigrations --check --dry-run")
     ctx.run("uv run pytest")
+
+
+@task
+def gen_secret_key(ctx):
+    ctx.run('python -c "import secrets; print(secrets.token_urlsafe(50))"')
