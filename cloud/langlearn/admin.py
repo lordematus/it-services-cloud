@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import admin
 from django.db import models
 
-from langlearn.models import Text, TextCollection
+from langlearn.models import Text, TextCollection, WordCard
 
 
 @admin.register(TextCollection)
@@ -14,9 +14,16 @@ class TextCollectionAdmin(admin.ModelAdmin):
 
 @admin.register(Text)
 class TextAdmin(admin.ModelAdmin):
-    list_display = ("id", "collection", "name", "audio")
-    search_fields = ("content", "name")
+    list_display = ("id", "name", "collection", "audio")
+    search_fields = ("name", "collection__name")
     list_filter = ("collection__language", "collection__level")
     formfield_overrides = {
         models.TextField: {"widget": forms.Textarea(attrs={"rows": 20, "cols": 150})},
     }
+
+
+@admin.register(WordCard)
+class WordCardAdmin(admin.ModelAdmin):
+    list_display = ("id", "term", "meaning", "example", "level", "language")
+    search_fields = ("term", "meaning", "example")
+    list_filter = ("level", "language")
