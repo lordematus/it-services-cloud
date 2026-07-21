@@ -12,4 +12,4 @@ def qa(ctx):
     ctx.run("uvx ruff check")
     ctx.run("uv run python cloud/manage.py check")
     ctx.run("uv run python cloud/manage.py makemigrations --check --dry-run")
-    ctx.run("uv run python cloud/manage.py test")
+    ctx.run("uv run pytest")
