@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import admin
 from django.db import models
 
-from langlearn.models import Text, TextCollection, WordCard
+from langlearn.models import PhraseCard, Text, TextCollection, WordCard
 
 
 @admin.register(TextCollection)
@@ -27,3 +27,10 @@ class WordCardAdmin(admin.ModelAdmin):
     list_display = ("id", "term", "meaning", "example", "level", "language")
     search_fields = ("term", "meaning", "example")
     list_filter = ("level", "language")
+
+
+@admin.register(PhraseCard)
+class PhraseCardAdmin(admin.ModelAdmin):
+    list_display = ("id", "phrase", "meaning", "language")
+    search_fields = ("phrase",)
+    list_filter = ("language",)
