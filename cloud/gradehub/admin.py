@@ -11,4 +11,4 @@ class CourseAdmin(admin.ModelAdmin):
 
     list_display = ("school", "academic_year", "professor", "subject", "grade", "group")
     search_fields = ("school", "professor", "subject")
-    inlines = [StudentInline]
+    inlines = (StudentInline,)
