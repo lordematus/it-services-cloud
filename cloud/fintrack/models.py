@@ -1,0 +1,110 @@
+from django.conf import settings
+from django.db import models
+from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
+from django.utils import timezone
+
+
+class BankTransactionStatus(models.TextChoices):
+    PENDING = "pending", "Pending"
+    PROCESSING = "processing", "Processing"
+    COMPLETED = "completed", "Completed"
+
+
+class FinTrackProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+
+
+class BankAccountQuerySet(models.QuerySet):
+    def balance(self, timestamp=None, statuses=None):
+        statuses = statuses or [
+            BankTransactionStatus.PROCESSING,
+            BankTransactionStatus.COMPLETED,
+        ]
+        incoming_qs = BankAccountTransaction.objects.filter(
+            destination=OuterRef("pk"), status__in=statuses
+        )
+        outgoing_qs = BankAccountTransaction.objects.filter(
+            origin=OuterRef("pk"), status__in=statuses
+        )
+        inflow_qs = BankAccountInflow.objects.filter(account=OuterRef("pk"))
+        outflow_qs = BankAccountOutflow.objects.filter(account=OuterRef("pk"))
+
+        if timestamp is not None:
+            incoming_qs = incoming_qs.filter(timestamp__lte=timestamp)
+            outgoing_qs = outgoing_qs.filter(timestamp__lte=timestamp)
+            inflow_qs = inflow_qs.filter(timestamp__lte=timestamp)
+            outflow_qs = outflow_qs.filter(timestamp__lte=timestamp)
+
+        def subquery_sum(qs, group_field):
+            return Coalesce(
+                Subquery(
+                    qs.values(group_field)
+                    .annotate(total=Sum("amount"))
+                    .values("total"),
+                    output_field=DecimalField(),
+                ),
+                Value(0),
+                output_field=DecimalField(),
+            )
+
+        return self.annotate(
+            balance=(
+                subquery_sum(incoming_qs, "destination")
+                + subquery_sum(inflow_qs, "account")
+                - subquery_sum(outgoing_qs, "origin")
+                - subquery_sum(outflow_qs, "account")
+            )
+        )
+
+
+class BankAccount(models.Model):
+    profile = models.ForeignKey(
+        FinTrackProfile, on_delete=models.CASCADE, related_name="bank_accounts"
+    )
+    name = models.CharField(max_length=255)
+
+    objects = BankAccountQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["profile", "name"],
+                name="%(app_label)s_%(class)s_unique_profile_name",
+            )
+        ]
+
+
+class BankAccountTransaction(models.Model):
+    origin = models.ForeignKey(
+        BankAccount, on_delete=models.CASCADE, related_name="outgoing_transactions"
+    )
+    destination = models.ForeignKey(
+        BankAccount, on_delete=models.CASCADE, related_name="incoming_transactions"
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=BankTransactionStatus.choices,
+        default=BankTransactionStatus.PENDING,
+    )
+    timestamp = models.DateTimeField(default=timezone.now)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    description = models.CharField(max_length=255, default="")
+
+
+class BankAccountInflow(models.Model):
+    account = models.ForeignKey(
+        BankAccount, on_delete=models.CASCADE, related_name="inflows"
+    )
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    description = models.CharField(max_length=255, default="")
+    timestamp = models.DateTimeField(default=timezone.now)
+
+
+class BankAccountOutflow(models.Model):
+    account = models.ForeignKey(
+        BankAccount, on_delete=models.CASCADE, related_name="outflows"
+    )
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    description = models.CharField(max_length=255, default="")
+    timestamp = models.DateTimeField(default=timezone.now)
