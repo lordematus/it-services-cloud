@@ -35,8 +35,6 @@ class TextCollection(models.Model):
         LangLearnProfile,
         on_delete=models.CASCADE,
         related_name="text_collections",
-        null=True,
-        blank=True,
     )
     name = models.CharField(max_length=255)
     language = models.CharField(
@@ -65,8 +63,6 @@ class WordCard(models.Model):
         LangLearnProfile,
         on_delete=models.CASCADE,
         related_name="word_cards",
-        null=True,
-        blank=True,
     )
     term = models.CharField(max_length=255)
     meaning = models.CharField(max_length=255, blank=True, default="")
@@ -84,8 +80,6 @@ class PhraseCard(models.Model):
         LangLearnProfile,
         on_delete=models.CASCADE,
         related_name="phrase_cards",
-        null=True,
-        blank=True,
     )
     phrase = models.CharField(max_length=255)
     meaning = models.CharField(max_length=255, blank=True, default="")
