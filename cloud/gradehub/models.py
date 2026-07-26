@@ -11,8 +11,6 @@ class Course(models.Model):
         GradeHubProfile,
         on_delete=models.CASCADE,
         related_name="courses",
-        null=True,
-        blank=True,
     )
     school = models.CharField(max_length=255)
     academic_year = models.SmallIntegerField()
