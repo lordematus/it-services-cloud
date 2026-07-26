@@ -1,7 +1,19 @@
+from django.conf import settings
 from django.db import models
 
 
+class GradeHubProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+
+
 class Course(models.Model):
+    profile = models.ForeignKey(
+        GradeHubProfile,
+        on_delete=models.CASCADE,
+        related_name="courses",
+        null=True,
+        blank=True,
+    )
     school = models.CharField(max_length=255)
     academic_year = models.SmallIntegerField()
     professor = models.CharField(max_length=255)
