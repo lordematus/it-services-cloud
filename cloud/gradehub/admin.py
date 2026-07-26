@@ -1,6 +1,12 @@
 from django.contrib import admin
 
-from gradehub.models import Course, Student
+from gradehub.models import Course, GradeHubProfile, Student
+
+
+@admin.register(GradeHubProfile)
+class GradeHubProfileAdmin(admin.ModelAdmin):
+    list_display = ("user",)
+    search_fields = ("user__username", "user__email")
 
 
 @admin.register(Course)
