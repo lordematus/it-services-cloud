@@ -2,7 +2,19 @@ from django import forms
 from django.contrib import admin
 from django.db import models
 
-from langlearn.models import PhraseCard, Text, TextCollection, WordCard
+from langlearn.models import (
+    LangLearnProfile,
+    PhraseCard,
+    Text,
+    TextCollection,
+    WordCard,
+)
+
+
+@admin.register(LangLearnProfile)
+class LangLearnProfileAdmin(admin.ModelAdmin):
+    list_display = ("id", "user")
+    search_fields = ("user__username", "user__email")
 
 
 @admin.register(TextCollection)
