@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 
@@ -25,7 +26,18 @@ class Levels(models.TextChoices):
     C2 = "C2", "C2"
 
 
+class LangLearnProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+
+
 class TextCollection(models.Model):
+    profile = models.ForeignKey(
+        LangLearnProfile,
+        on_delete=models.CASCADE,
+        related_name="text_collections",
+        null=True,
+        blank=True,
+    )
     name = models.CharField(max_length=255)
     language = models.CharField(
         max_length=2, choices=Languages.choices, default=Languages.ENGLISH
@@ -49,6 +61,13 @@ class Text(models.Model):
 
 
 class WordCard(models.Model):
+    profile = models.ForeignKey(
+        LangLearnProfile,
+        on_delete=models.CASCADE,
+        related_name="word_cards",
+        null=True,
+        blank=True,
+    )
     term = models.CharField(max_length=255)
     meaning = models.CharField(max_length=255, blank=True, default="")
     example = models.CharField(max_length=255, blank=True, default="")
@@ -61,6 +80,13 @@ class WordCard(models.Model):
 
 
 class PhraseCard(models.Model):
+    profile = models.ForeignKey(
+        LangLearnProfile,
+        on_delete=models.CASCADE,
+        related_name="phrase_cards",
+        null=True,
+        blank=True,
+    )
     phrase = models.CharField(max_length=255)
     meaning = models.CharField(max_length=255, blank=True, default="")
     audio = models.FileField(upload_to=model_upload_to, null=True, blank=True)
