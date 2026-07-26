@@ -1,0 +1,32 @@
+{% extends "core/_base.html" %}
+{% load humanize %}
+
+{% block title %}
+FinTrack
+{% endblock title %}
+
+{% block main %}
+<section>
+    <h1>Bank Accounts</h1>
+</section>
+<section>
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Balance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bank_account in bank_accounts %}
+            <tr>
+                <th scope="row">
+                    <a href="{% url 'fintrack:bank-account-update' bank_account.id %}">{{ bank_account.name }}</a>
+                </th>
+                <td>{{ bank_account.balance|floatformat:2|intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock main %}

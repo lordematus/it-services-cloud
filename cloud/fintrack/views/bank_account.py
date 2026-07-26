@@ -23,6 +23,7 @@ class URLName(TextChoices):
 class BankAccountListView(ListView):
     model = BankAccount
     template_name = TemplateName.BANK_ACCOUNT_LIST
+    context_object_name = "bank_accounts"
 
     def get_queryset(self):
         return BankAccount.objects.filter(
