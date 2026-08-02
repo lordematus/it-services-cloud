@@ -1,0 +1,29 @@
+{% extends "fintrack/_base.html" %}
+{% load humanize %}
+
+{% block main %}
+<section>
+    <hgroup>
+        <h1>Delete {{ bank_account.name }}</h1>
+        <nav aria-label="breadcrumb">
+            <ul>
+              <li><a href="#">Home</a></li>
+              <li><a href="{% url 'fintrack:bank-account-list' %}">Bank Accounts</a></li>
+              <li>{{ bank_account.name }}</li>
+            </ul>
+          </nav>
+    </hgroup>
+</section>
+
+<section>
+    <p>
+        Are you sure to delete account: <strong>{{ bank_account.name }}</strong>? This action cannot be undone.
+    </p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Confirm Delete</button>
+        <a href="{% url 'fintrack:bank-account-update' bank_account.pk %}" role="button" tabindex="0" class="outline secondary" style="width: 100%;">Cancel</a>
+    </form>
+</section>
+{% endblock main %}

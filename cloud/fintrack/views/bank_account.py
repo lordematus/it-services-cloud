@@ -1,16 +1,31 @@
 from django.db.models import TextChoices
+from django.http import HttpResponseRedirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
+from fintrack.forms import BankAccountCreateForm
 from fintrack.models import (
     BankAccount,
+    BankAccountInflow,
+    BankAccountOutflow,
+    BankAccountTransaction,
 )
+from fintrack.views import FinTrackProfileMixin
 
 
 class TemplateName(TextChoices):
     BANK_ACCOUNT_LIST = "fintrack/bank_account_list.html"
     BANK_ACCOUNT_FORM = "fintrack/bank_account_form.html"
     BANK_ACCOUNT_DELETE = "fintrack/bank_account_confirm_delete.html"
+    BANK_ACCOUNT_INFLOW_LIST = "fintrack/bank_account_inflow_list.html"
+    BANK_ACCOUNT_INFLOW_FORM = "fintrack/bank_account_inflow_form.html"
+    BANK_ACCOUNT_INFLOW_DELETE = "fintrack/bank_account_inflow_confirm_delete.html"
+    BANK_ACCOUNT_OUTFLOW_LIST = "fintrack/bank_account_outflow_list.html"
+    BANK_ACCOUNT_OUTFLOW_FORM = "fintrack/bank_account_outflow_form.html"
+    BANK_ACCOUNT_OUTFLOW_DELETE = "fintrack/bank_account_outflow_confirm_delete.html"
+    BANK_ACCOUNT_TRANSACTION_LIST = "fintrack/bank_account_transaction_list.html"
+    BANK_ACCOUNT_TRANSACTION_FORM = "fintrack/bank_account_transaction_form.html"
+    BANK_ACCOUNT_TRANSACTION_DELETE = "fintrack/bank_account_transaction_confirm_delete.html"
 
 
 class URLName(TextChoices):
@@ -18,48 +33,174 @@ class URLName(TextChoices):
     BANK_ACCOUNT_CREATE = "fintrack:bank-account-create"
     BANK_ACCOUNT_UPDATE = "fintrack:bank-account-update"
     BANK_ACCOUNT_DELETE = "fintrack:bank-account-delete"
+    BANK_ACCOUNT_INFLOW_LIST = "fintrack:bank-account-inflow-list"
+    BANK_ACCOUNT_INFLOW_CREATE = "fintrack:bank-account-inflow-create"
+    BANK_ACCOUNT_INFLOW_UPDATE = "fintrack:bank-account-inflow-update"
+    BANK_ACCOUNT_INFLOW_DELETE = "fintrack:bank-account-inflow-delete"
+    BANK_ACCOUNT_OUTFLOW_LIST = "fintrack:bank-account-outflow-list"
+    BANK_ACCOUNT_OUTFLOW_CREATE = "fintrack:bank-account-outflow-create"
+    BANK_ACCOUNT_OUTFLOW_UPDATE = "fintrack:bank-account-outflow-update"
+    BANK_ACCOUNT_OUTFLOW_DELETE = "fintrack:bank-account-outflow-delete"
+    BANK_ACCOUNT_TRANSACTION_LIST = "fintrack:bank-account-transaction-list"
+    BANK_ACCOUNT_TRANSACTION_CREATE = "fintrack:bank-account-transaction-create"
+    BANK_ACCOUNT_TRANSACTION_UPDATE = "fintrack:bank-account-transaction-update"
+    BANK_ACCOUNT_TRANSACTION_DELETE = "fintrack:bank-account-transaction-delete"
 
 
-class BankAccountListView(ListView):
-    model = BankAccount
+class ContextObjectName(TextChoices):
+    BANK_ACCOUNT_LIST = "bank_accounts"
+    BANK_ACCOUNT_DETAIL = "bank_account"
+    BANK_ACCOUNT_INFLOW_LIST = "bank_account_inflows"
+    BANK_ACCOUNT_INFLOW_DETAIL = "bank_account_inflow"
+    BANK_ACCOUNT_OUTFLOW_LIST = "bank_account_outflows"
+    BANK_ACCOUNT_OUTFLOW_DETAIL = "bank_account_outflow"
+    BANK_ACCOUNT_TRANSACTION_LIST = "bank_account_transactions"
+    BANK_ACCOUNT_TRANSACTION_DETAIL = "bank_account_transaction"
+
+
+class BankAccountListView(FinTrackProfileMixin, ListView):
     template_name = TemplateName.BANK_ACCOUNT_LIST
-    context_object_name = "bank_accounts"
+    context_object_name = ContextObjectName.BANK_ACCOUNT_LIST
 
     def get_queryset(self):
-        return BankAccount.objects.filter(
-            profile=self.request.user.fintrack_profile
-        ).balance()
+        return BankAccount.objects.for_user(self.request.user).with_balance()
 
 
-class BankAccountCreateView(CreateView):
-    model = BankAccount
+class BankAccountCreateView(FinTrackProfileMixin, CreateView):
+    form_class = BankAccountCreateForm
     template_name = TemplateName.BANK_ACCOUNT_FORM
-    fields = ["profile", "name"]
     success_url = reverse_lazy(URLName.BANK_ACCOUNT_LIST)
+    context_object_name = ContextObjectName.BANK_ACCOUNT_DETAIL
 
     def get_queryset(self):
-        return BankAccount.objects.filter(profile=self.request.user.fintrack_profile)
+        return BankAccount.objects.for_user(self.request.user)
 
-    def get_initial(self):
-        initial = super().get_initial()
-        initial["profile"] = self.request.user.fintrack_profile
-        return initial
+    def form_valid(self, form):
+        self.object = form.save(user=self.request.user)
+        return HttpResponseRedirect(self.get_success_url())
 
 
-class BankAccountUpdateView(UpdateView):
-    model = BankAccount
+class BankAccountUpdateView(FinTrackProfileMixin, UpdateView):
     template_name = TemplateName.BANK_ACCOUNT_FORM
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_LIST)
+    context_object_name = ContextObjectName.BANK_ACCOUNT_DETAIL
     fields = ["name"]
-    success_url = reverse_lazy(URLName.BANK_ACCOUNT_LIST)
 
     def get_queryset(self):
-        return BankAccount.objects.filter(profile=self.request.user.fintrack_profile)
+        return BankAccount.objects.for_user(self.request.user)
 
 
-class BankAccountDeleteView(DeleteView):
-    model = BankAccount
+class BankAccountDeleteView(FinTrackProfileMixin, DeleteView):
     template_name = TemplateName.BANK_ACCOUNT_DELETE
     success_url = reverse_lazy(URLName.BANK_ACCOUNT_LIST)
+    context_object_name = ContextObjectName.BANK_ACCOUNT_DETAIL
 
     def get_queryset(self):
-        return BankAccount.objects.filter(profile=self.request.user.fintrack_profile)
+        return BankAccount.objects.for_user(self.request.user)
+
+
+class BankAccountInflowListView(FinTrackProfileMixin, ListView):
+    template_name = TemplateName.BANK_ACCOUNT_INFLOW_LIST
+    context_object_name = ContextObjectName.BANK_ACCOUNT_INFLOW_LIST
+
+    def get_queryset(self):
+        return BankAccountInflow.objects.for_user(self.request.user)
+
+
+class BankAccountInflowCreateView(FinTrackProfileMixin, CreateView):
+    template_name = TemplateName.BANK_ACCOUNT_INFLOW_FORM
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_INFLOW_LIST)
+    context_object_name = ContextObjectName.BANK_ACCOUNT_INFLOW_DETAIL
+    fields = ["account", "amount", "timestamp"]
+
+    def get_queryset(self):
+        return BankAccountInflow.objects.for_user(self.request.user)
+
+
+class BankAccountInflowUpdateView(FinTrackProfileMixin, UpdateView):
+    template_name = TemplateName.BANK_ACCOUNT_INFLOW_FORM
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_INFLOW_LIST)
+    context_object_name = ContextObjectName.BANK_ACCOUNT_INFLOW_DETAIL
+    fields = ["account", "amount", "timestamp"]
+
+    def get_queryset(self):
+        return BankAccountInflow.objects.for_user(self.request.user)
+
+
+class BankAccountInflowDeleteView(FinTrackProfileMixin, DeleteView):
+    template_name = TemplateName.BANK_ACCOUNT_INFLOW_DELETE
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_INFLOW_LIST)
+    context_object_name = ContextObjectName.BANK_ACCOUNT_INFLOW_DETAIL
+
+    def get_queryset(self):
+        return BankAccountInflow.objects.for_user(self.request.user)
+
+
+class BankAccountOutflowListView(FinTrackProfileMixin, ListView):
+    template_name = TemplateName.BANK_ACCOUNT_OUTFLOW_LIST
+    context_object_name = ContextObjectName.BANK_ACCOUNT_OUTFLOW_LIST
+
+    def get_queryset(self):
+        return BankAccountOutflow.objects.for_user(self.request.user)
+
+
+class BankAccountOutflowCreateView(FinTrackProfileMixin, CreateView):
+    template_name = TemplateName.BANK_ACCOUNT_OUTFLOW_FORM
+    context_object_name = ContextObjectName.BANK_ACCOUNT_OUTFLOW_DETAIL
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_OUTFLOW_LIST)
+
+    def get_queryset(self):
+        return BankAccountOutflow.objects.for_user(self.request.user)
+
+
+class BankAccountOutflowUpdateView(FinTrackProfileMixin, UpdateView):
+    template_name = TemplateName.BANK_ACCOUNT_OUTFLOW_FORM
+    context_object_name = ContextObjectName.BANK_ACCOUNT_OUTFLOW_DETAIL
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_OUTFLOW_LIST)
+
+    def get_queryset(self):
+        return BankAccountOutflow.objects.for_user(self.request.user)
+
+
+class BankAccountOutflowDeleteView(FinTrackProfileMixin, DeleteView):
+    template_name = TemplateName.BANK_ACCOUNT_OUTFLOW_DELETE
+    context_object_name = ContextObjectName.BANK_ACCOUNT_OUTFLOW_DETAIL
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_OUTFLOW_LIST)
+
+    def get_queryset(self):
+        return BankAccountOutflow.objects.for_user(self.request.user)
+
+
+class BankAccountTransactionListView(FinTrackProfileMixin, ListView):
+    template_name = TemplateName.BANK_ACCOUNT_TRANSACTION_LIST
+    context_object_name = ContextObjectName.BANK_ACCOUNT_TRANSACTION_LIST
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_TRANSACTION_LIST)
+
+    def get_queryset(self):
+        return BankAccountTransaction.objects.for_user(self.request.user)
+
+
+class BankAccountTransactionCreateView(FinTrackProfileMixin, CreateView):
+    template_name = TemplateName.BANK_ACCOUNT_TRANSACTION_FORM
+    context_object_name = ContextObjectName.BANK_ACCOUNT_TRANSACTION_DETAIL
+
+    def get_queryset(self):
+        return BankAccountTransaction.objects.for_user(self.request.user)
+
+
+class BankAccountTransactionUpdateView(FinTrackProfileMixin, UpdateView):
+    template_name = TemplateName.BANK_ACCOUNT_TRANSACTION_FORM
+    context_object_name = ContextObjectName.BANK_ACCOUNT_TRANSACTION_DETAIL
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_TRANSACTION_LIST)
+
+    def get_queryset(self):
+        return BankAccountTransaction.objects.for_user(self.request.user)
+
+
+class BankAccountTransactionDeleteView(FinTrackProfileMixin, UpdateView):
+    template_name = TemplateName.BANK_ACCOUNT_TRANSACTION_DELETE
+    context_object_name = ContextObjectName.BANK_ACCOUNT_TRANSACTION_DETAIL
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_TRANSACTION_LIST)
+
+    def get_queryset(self):
+        return BankAccountTransaction.objects.for_user(self.request.user)

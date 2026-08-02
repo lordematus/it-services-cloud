@@ -1,14 +1,19 @@
-{% extends "core/_base.html" %}
+{% extends "fintrack/_base.html" %}
 {% load humanize %}
-
-{% block title %}
-FinTrack
-{% endblock title %}
 
 {% block main %}
 <section>
-    <h1>Bank Accounts</h1>
+    <hgroup>
+        <h1>Bank Accounts</h1>
+        <nav aria-label="breadcrumb">
+            <ul>
+              <li><a href="#">Home</a></li>
+              <li>Bank Accounts</li>
+            </ul>
+          </nav>
+    </hgroup>
 </section>
+
 <section>
     <table>
         <thead>
@@ -27,6 +32,16 @@ FinTrack
             </tr>
             {% endfor %}
         </tbody>
+        <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td>{{ 0|floatformat:2|intcomma }}</td>
+            </tr>
+          </tfoot>
     </table>
+</section>
+
+<section>
+    <a href="{% url 'fintrack:bank-account-create' %}" role="button" tabindex="0" style="width: 100%;">New Bank Account</a>
 </section>
 {% endblock main %}

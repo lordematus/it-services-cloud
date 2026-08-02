@@ -30,6 +30,7 @@ addopts = "-n auto"
 [dependency-groups]
 dev = [
     "djade>=1.9.0",
+    "django-debug-toolbar>=7.0.0",
     "faker>=40.36.0",
     "invoke>=3.0.3",
     "model-bakery>=1.24.0",

@@ -164,6 +164,15 @@ STORAGES = {
 }
 
 
+# Development settings
+# https://django-debug-toolbar.readthedocs.io/en/latest/installation.html
+
+if ENVIRONMENT == "development":
+    INSTALLED_APPS.append("debug_toolbar")
+    MIDDLEWARE.insert(0, "debug_toolbar.middleware.DebugToolbarMiddleware")
+    INTERNAL_IPS = ["127.0.0.1"]
+
+
 # Production settings
 # https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/#deployment-checklist
 # https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/#https

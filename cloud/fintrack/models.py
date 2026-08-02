@@ -20,7 +20,10 @@ class FinTrackProfile(models.Model):
 
 
 class BankAccountQuerySet(models.QuerySet):
-    def balance(self, timestamp=None, statuses=None):
+    def for_user(self, user):
+        return self.filter(profile__user=user)
+
+    def with_balance(self, timestamp=None, statuses=None):
         statuses = statuses or [
             BankTransactionStatus.PROCESSING,
             BankTransactionStatus.COMPLETED,
@@ -43,9 +46,7 @@ class BankAccountQuerySet(models.QuerySet):
         def subquery_sum(qs, group_field):
             return Coalesce(
                 Subquery(
-                    qs.values(group_field)
-                    .annotate(total=Sum("amount"))
-                    .values("total"),
+                    qs.values(group_field).annotate(total=Sum("amount")).values("total"),
                     output_field=DecimalField(),
                 ),
                 Value(0),
@@ -79,6 +80,11 @@ class BankAccount(models.Model):
         ]
 
 
+class BankAccountTransactionQuerySet(models.QuerySet):
+    def for_user(self, user):
+        return self.filter(origin__profile__user=user, destination__profile__user=user)
+
+
 class BankAccountTransaction(models.Model):
     origin = models.ForeignKey(
         BankAccount, on_delete=models.CASCADE, related_name="outgoing_transactions"
@@ -95,20 +101,32 @@ class BankAccountTransaction(models.Model):
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     description = models.CharField(max_length=255, default="")
 
+    objects = BankAccountTransactionQuerySet.as_manager()
+
+
+class BankAccountInflowQuerySet(models.QuerySet):
+    def for_user(self, user):
+        return self.filter(account__profile__user=user)
+
 
 class BankAccountInflow(models.Model):
-    account = models.ForeignKey(
-        BankAccount, on_delete=models.CASCADE, related_name="inflows"
-    )
+    account = models.ForeignKey(BankAccount, on_delete=models.CASCADE, related_name="inflows")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     description = models.CharField(max_length=255, default="")
     timestamp = models.DateTimeField(default=timezone.now)
+
+    objects = BankAccountInflowQuerySet.as_manager()
+
+
+class BankAccountOutflowQuerySet(models.QuerySet):
+    def for_user(self, user):
+        return self.filter(account__profile__user=user)
 
 
 class BankAccountOutflow(models.Model):
-    account = models.ForeignKey(
-        BankAccount, on_delete=models.CASCADE, related_name="outflows"
-    )
+    account = models.ForeignKey(BankAccount, on_delete=models.CASCADE, related_name="outflows")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     description = models.CharField(max_length=255, default="")
     timestamp = models.DateTimeField(default=timezone.now)
+
+    objects = BankAccountOutflowQuerySet.as_manager()

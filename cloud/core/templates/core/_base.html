@@ -7,18 +7,16 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
     <title>
         {% block title %}
-        Hello world!
         {% endblock title %}
     </title>
   </head>
   <body>
-    <header>
+    <header class="container">
         {% block header %}
         {% endblock header %}
     </header>
     <main class="container">
         {% block main %}
-        <h1>Hello world!</h1>
         {% endblock main %}
     </main>
     <footer>
