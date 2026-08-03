@@ -1,0 +1,29 @@
+{% extends "fintrack/_base.html" %}
+{% load humanize %}
+
+{% block main %}
+<section>
+    <hgroup>
+        <h1>Delete Outflow</h1>
+        <nav aria-label="breadcrumb">
+            <ul>
+              <li><a href="#">Home</a></li>
+              <li><a href="{% url 'fintrack:bank-account-outflow-list' %}">Bank Outflows</a></li>
+              <li>Delete</li>
+            </ul>
+          </nav>
+    </hgroup>
+</section>
+
+<section>
+    <p>
+        Are you sure to delete outflow of <strong>{{ bank_account_outflow.amount|floatformat:2|intcomma }}</strong> on <strong>{{ bank_account_outflow.account.name }}</strong>? This action cannot be undone.
+    </p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Confirm Delete</button>
+        <a href="{% url 'fintrack:bank-account-outflow-update' bank_account_outflow.pk %}" role="button" tabindex="0" class="outline secondary" style="width: 100%;">Cancel</a>
+    </form>
+</section>
+{% endblock main %}

@@ -1,0 +1,29 @@
+{% extends "fintrack/_base.html" %}
+{% load humanize %}
+
+{% block main %}
+<section>
+    <hgroup>
+        <h1>Delete Transaction</h1>
+        <nav aria-label="breadcrumb">
+            <ul>
+              <li><a href="#">Home</a></li>
+              <li><a href="{% url 'fintrack:bank-account-transaction-list' %}">Bank Transactions</a></li>
+              <li>Delete</li>
+            </ul>
+          </nav>
+    </hgroup>
+</section>
+
+<section>
+    <p>
+        Are you sure to delete transaction of <strong>{{ bank_account_transaction.amount|floatformat:2|intcomma }}</strong> from <strong>{{ bank_account_transaction.origin.name }}</strong> to <strong>{{ bank_account_transaction.destination.name }}</strong>? This action cannot be undone.
+    </p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Confirm Delete</button>
+        <a href="{% url 'fintrack:bank-account-transaction-update' bank_account_transaction.pk %}" role="button" tabindex="0" class="outline secondary" style="width: 100%;">Cancel</a>
+    </form>
+</section>
+{% endblock main %}

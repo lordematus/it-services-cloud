@@ -1,16 +1,24 @@
+from decimal import Decimal
+
 from django.db.models import TextChoices
 from django.http import HttpResponseRedirect
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
-from fintrack.forms import BankAccountCreateForm
+from fintrack.forms import (
+    BankAccountCreateForm,
+    BankAccountInflowForm,
+    BankAccountOutflowForm,
+    BankAccountTransactionForm,
+    BankAccountUpdateForm,
+)
 from fintrack.models import (
     BankAccount,
     BankAccountInflow,
     BankAccountOutflow,
     BankAccountTransaction,
 )
-from fintrack.views import FinTrackProfileMixin
+from fintrack.views import FinTrackProfileMixin, UserFormKwargsMixin
 
 
 class TemplateName(TextChoices):
@@ -65,6 +73,14 @@ class BankAccountListView(FinTrackProfileMixin, ListView):
     def get_queryset(self):
         return BankAccount.objects.for_user(self.request.user).with_balance()
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["total_balance"] = sum(
+            (account.balance for account in context[ContextObjectName.BANK_ACCOUNT_LIST]),
+            start=Decimal(0),
+        )
+        return context
+
 
 class BankAccountCreateView(FinTrackProfileMixin, CreateView):
     form_class = BankAccountCreateForm
@@ -81,10 +97,10 @@ class BankAccountCreateView(FinTrackProfileMixin, CreateView):
 
 
 class BankAccountUpdateView(FinTrackProfileMixin, UpdateView):
+    form_class = BankAccountUpdateForm
     template_name = TemplateName.BANK_ACCOUNT_FORM
     success_url = reverse_lazy(URLName.BANK_ACCOUNT_LIST)
     context_object_name = ContextObjectName.BANK_ACCOUNT_DETAIL
-    fields = ["name"]
 
     def get_queryset(self):
         return BankAccount.objects.for_user(self.request.user)
@@ -107,21 +123,21 @@ class BankAccountInflowListView(FinTrackProfileMixin, ListView):
         return BankAccountInflow.objects.for_user(self.request.user)
 
 
-class BankAccountInflowCreateView(FinTrackProfileMixin, CreateView):
+class BankAccountInflowCreateView(UserFormKwargsMixin, FinTrackProfileMixin, CreateView):
+    form_class = BankAccountInflowForm
     template_name = TemplateName.BANK_ACCOUNT_INFLOW_FORM
     success_url = reverse_lazy(URLName.BANK_ACCOUNT_INFLOW_LIST)
     context_object_name = ContextObjectName.BANK_ACCOUNT_INFLOW_DETAIL
-    fields = ["account", "amount", "timestamp"]
 
     def get_queryset(self):
         return BankAccountInflow.objects.for_user(self.request.user)
 
 
-class BankAccountInflowUpdateView(FinTrackProfileMixin, UpdateView):
+class BankAccountInflowUpdateView(UserFormKwargsMixin, FinTrackProfileMixin, UpdateView):
+    form_class = BankAccountInflowForm
     template_name = TemplateName.BANK_ACCOUNT_INFLOW_FORM
     success_url = reverse_lazy(URLName.BANK_ACCOUNT_INFLOW_LIST)
     context_object_name = ContextObjectName.BANK_ACCOUNT_INFLOW_DETAIL
-    fields = ["account", "amount", "timestamp"]
 
     def get_queryset(self):
         return BankAccountInflow.objects.for_user(self.request.user)
@@ -144,7 +160,8 @@ class BankAccountOutflowListView(FinTrackProfileMixin, ListView):
         return BankAccountOutflow.objects.for_user(self.request.user)
 
 
-class BankAccountOutflowCreateView(FinTrackProfileMixin, CreateView):
+class BankAccountOutflowCreateView(UserFormKwargsMixin, FinTrackProfileMixin, CreateView):
+    form_class = BankAccountOutflowForm
     template_name = TemplateName.BANK_ACCOUNT_OUTFLOW_FORM
     context_object_name = ContextObjectName.BANK_ACCOUNT_OUTFLOW_DETAIL
     success_url = reverse_lazy(URLName.BANK_ACCOUNT_OUTFLOW_LIST)
@@ -153,7 +170,8 @@ class BankAccountOutflowCreateView(FinTrackProfileMixin, CreateView):
         return BankAccountOutflow.objects.for_user(self.request.user)
 
 
-class BankAccountOutflowUpdateView(FinTrackProfileMixin, UpdateView):
+class BankAccountOutflowUpdateView(UserFormKwargsMixin, FinTrackProfileMixin, UpdateView):
+    form_class = BankAccountOutflowForm
     template_name = TemplateName.BANK_ACCOUNT_OUTFLOW_FORM
     context_object_name = ContextObjectName.BANK_ACCOUNT_OUTFLOW_DETAIL
     success_url = reverse_lazy(URLName.BANK_ACCOUNT_OUTFLOW_LIST)
@@ -174,21 +192,13 @@ class BankAccountOutflowDeleteView(FinTrackProfileMixin, DeleteView):
 class BankAccountTransactionListView(FinTrackProfileMixin, ListView):
     template_name = TemplateName.BANK_ACCOUNT_TRANSACTION_LIST
     context_object_name = ContextObjectName.BANK_ACCOUNT_TRANSACTION_LIST
-    success_url = reverse_lazy(URLName.BANK_ACCOUNT_TRANSACTION_LIST)
 
     def get_queryset(self):
         return BankAccountTransaction.objects.for_user(self.request.user)
 
 
-class BankAccountTransactionCreateView(FinTrackProfileMixin, CreateView):
-    template_name = TemplateName.BANK_ACCOUNT_TRANSACTION_FORM
-    context_object_name = ContextObjectName.BANK_ACCOUNT_TRANSACTION_DETAIL
-
-    def get_queryset(self):
-        return BankAccountTransaction.objects.for_user(self.request.user)
-
-
-class BankAccountTransactionUpdateView(FinTrackProfileMixin, UpdateView):
+class BankAccountTransactionCreateView(UserFormKwargsMixin, FinTrackProfileMixin, CreateView):
+    form_class = BankAccountTransactionForm
     template_name = TemplateName.BANK_ACCOUNT_TRANSACTION_FORM
     context_object_name = ContextObjectName.BANK_ACCOUNT_TRANSACTION_DETAIL
     success_url = reverse_lazy(URLName.BANK_ACCOUNT_TRANSACTION_LIST)
@@ -197,7 +207,17 @@ class BankAccountTransactionUpdateView(FinTrackProfileMixin, UpdateView):
         return BankAccountTransaction.objects.for_user(self.request.user)
 
 
-class BankAccountTransactionDeleteView(FinTrackProfileMixin, UpdateView):
+class BankAccountTransactionUpdateView(UserFormKwargsMixin, FinTrackProfileMixin, UpdateView):
+    form_class = BankAccountTransactionForm
+    template_name = TemplateName.BANK_ACCOUNT_TRANSACTION_FORM
+    context_object_name = ContextObjectName.BANK_ACCOUNT_TRANSACTION_DETAIL
+    success_url = reverse_lazy(URLName.BANK_ACCOUNT_TRANSACTION_LIST)
+
+    def get_queryset(self):
+        return BankAccountTransaction.objects.for_user(self.request.user)
+
+
+class BankAccountTransactionDeleteView(FinTrackProfileMixin, DeleteView):
     template_name = TemplateName.BANK_ACCOUNT_TRANSACTION_DELETE
     context_object_name = ContextObjectName.BANK_ACCOUNT_TRANSACTION_DETAIL
     success_url = reverse_lazy(URLName.BANK_ACCOUNT_TRANSACTION_LIST)

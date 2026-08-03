@@ -79,6 +79,9 @@ class BankAccount(models.Model):
             )
         ]
 
+    def __str__(self):
+        return self.name
+
 
 class BankAccountTransactionQuerySet(models.QuerySet):
     def for_user(self, user):

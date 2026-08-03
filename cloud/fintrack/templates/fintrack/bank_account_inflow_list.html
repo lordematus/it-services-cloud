@@ -1,0 +1,45 @@
+{% extends "fintrack/_base.html" %}
+{% load humanize %}
+
+{% block main %}
+<section>
+    <hgroup>
+        <h1>Bank Inflows</h1>
+        <nav aria-label="breadcrumb">
+            <ul>
+              <li><a href="#">Home</a></li>
+              <li>Bank Inflows</li>
+            </ul>
+          </nav>
+    </hgroup>
+</section>
+
+<section>
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Account</th>
+                <th scope="col">Amount</th>
+                <th scope="col">Description</th>
+                <th scope="col">Timestamp</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bank_account_inflow in bank_account_inflows %}
+            <tr>
+                <th scope="row">
+                    <a href="{% url 'fintrack:bank-account-inflow-update' bank_account_inflow.id %}">{{ bank_account_inflow.account.name }}</a>
+                </th>
+                <td>{{ bank_account_inflow.amount|floatformat:2|intcomma }}</td>
+                <td>{{ bank_account_inflow.description }}</td>
+                <td>{{ bank_account_inflow.timestamp }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section>
+    <a href="{% url 'fintrack:bank-account-inflow-create' %}" role="button" tabindex="0" style="width: 100%;">New Inflow</a>
+</section>
+{% endblock main %}
