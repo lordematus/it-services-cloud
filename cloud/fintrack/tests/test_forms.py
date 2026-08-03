@@ -12,6 +12,7 @@ from fintrack.forms import (
     BankAccountOutflowForm,
     BankAccountTransactionForm,
     BankAccountUpdateForm,
+    BTCSwapForm,
 )
 from fintrack.models import (
     BankAccount,
@@ -19,6 +20,7 @@ from fintrack.models import (
     BankAccountOutflow,
     BankAccountTransaction,
     BankTransactionStatus,
+    BTCSwap,
 )
 
 fake = Faker()
@@ -27,6 +29,7 @@ fake = Faker()
 class Recipe(TextChoices):
     PROFILE = "fintrack.tests.profile"
     BANK_ACCOUNT = "fintrack.tests.bank_account"
+    BTC_SWAP = "fintrack.tests.btc_swap"
 
 
 class BankAccountCreateFormTest(TestCase):
@@ -161,3 +164,49 @@ class BankAccountTransactionFormTest(TestCase):
         self.assertIn(self.destination, form.fields["destination"].queryset)
         self.assertNotIn(self.other_account, form.fields["origin"].queryset)
         self.assertNotIn(self.other_account, form.fields["destination"].queryset)
+
+
+class BTCSwapFormTest(TestCase):
+    def setUp(self):
+        self.profile = baker.make_recipe(Recipe.PROFILE)
+        self.user = self.profile.user
+        self.data = {
+            "timestamp": timezone.now(),
+            "eur": Decimal("1000.00"),
+            "eur_usd_fee": Decimal("2.50"),
+            "usd": Decimal("1080.00"),
+            "usd_btc_fee": Decimal("5.00"),
+            "btc": Decimal("0.01234567"),
+            "transaction_hash": "a" * 64,
+        }
+
+    def test_requires_user(self):
+        with self.assertRaises(TypeError):
+            BTCSwapForm(data=self.data)
+
+    def test_valid_form(self):
+        form = BTCSwapForm(data=self.data, user=self.user)
+        self.assertTrue(form.is_valid(), form.errors)
+        swap = form.save()
+        self.assertEqual(swap.profile, self.profile)
+        self.assertEqual(swap.eur, self.data["eur"])
+        self.assertEqual(swap.btc, self.data["btc"])
+        self.assertEqual(swap.transaction_hash, self.data["transaction_hash"])
+        self.assertTrue(BTCSwap.objects.filter(pk=swap.pk).exists())
+
+    def test_update_keeps_profile(self):
+        swap = baker.make_recipe(Recipe.BTC_SWAP, profile=self.profile)
+        data = {
+            "timestamp": swap.timestamp,
+            "eur": Decimal("2000.00"),
+            "eur_usd_fee": swap.eur_usd_fee,
+            "usd": swap.usd,
+            "usd_btc_fee": swap.usd_btc_fee,
+            "btc": swap.btc,
+            "transaction_hash": swap.transaction_hash,
+        }
+        form = BTCSwapForm(data=data, user=self.user, instance=swap)
+        self.assertTrue(form.is_valid(), form.errors)
+        updated = form.save()
+        self.assertEqual(updated.profile, self.profile)
+        self.assertEqual(updated.eur, Decimal("2000.00"))

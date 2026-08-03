@@ -5,6 +5,7 @@ from fintrack.models import (
     BankAccountInflow,
     BankAccountOutflow,
     BankAccountTransaction,
+    BTCSwap,
 )
 
 
@@ -54,3 +55,25 @@ class BankAccountTransactionForm(forms.ModelForm):
         accounts = BankAccount.objects.for_user(user)
         self.fields["origin"].queryset = accounts
         self.fields["destination"].queryset = accounts
+
+
+class BTCSwapForm(forms.ModelForm):
+    class Meta:
+        model = BTCSwap
+        fields = [
+            "timestamp",
+            "eur",
+            "eur_usd_fee",
+            "usd",
+            "usd_btc_fee",
+            "btc",
+            "transaction_hash",
+        ]
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def save(self, commit=True):
+        self.instance.profile = self.user.fintrack_profile
+        return super().save(commit=commit)

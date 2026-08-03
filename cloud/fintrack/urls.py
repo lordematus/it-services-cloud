@@ -18,12 +18,37 @@ from fintrack.views.bank_account import (
     BankAccountTransactionUpdateView,
     BankAccountUpdateView,
 )
+from fintrack.views.btc_swap import (
+    BTCSwapCreateView,
+    BTCSwapDeleteView,
+    BTCSwapListView,
+    BTCSwapUpdateView,
+)
 from fintrack.views.home import HomeView
 
 app_name = "fintrack"
 
 urlpatterns = [
     path("", HomeView.as_view(), name="home"),
+    path(
+        "btc-swap/",
+        include(
+            [
+                path("list/", BTCSwapListView.as_view(), name="btc-swap-list"),
+                path("create/", BTCSwapCreateView.as_view(), name="btc-swap-create"),
+                path(
+                    "<int:pk>/update/",
+                    BTCSwapUpdateView.as_view(),
+                    name="btc-swap-update",
+                ),
+                path(
+                    "<int:pk>/delete/",
+                    BTCSwapDeleteView.as_view(),
+                    name="btc-swap-delete",
+                ),
+            ]
+        ),
+    ),
     path(
         "bank-account/",
         include(

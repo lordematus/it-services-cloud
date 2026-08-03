@@ -133,3 +133,21 @@ class BankAccountOutflow(models.Model):
     timestamp = models.DateTimeField(default=timezone.now)
 
     objects = BankAccountOutflowQuerySet.as_manager()
+
+
+class BTCSwapQuerySet(models.QuerySet):
+    def for_user(self, user):
+        return self.filter(profile__user=user)
+
+
+class BTCSwap(models.Model):
+    profile = models.ForeignKey(FinTrackProfile, on_delete=models.CASCADE, related_name="btc_swaps")
+    timestamp = models.DateTimeField(default=timezone.now)
+    eur = models.DecimalField(max_digits=12, decimal_places=2)
+    eur_usd_fee = models.DecimalField(max_digits=12, decimal_places=2)
+    usd = models.DecimalField(max_digits=12, decimal_places=2)
+    usd_btc_fee = models.DecimalField(max_digits=12, decimal_places=2)
+    btc = models.DecimalField(max_digits=16, decimal_places=8)
+    transaction_hash = models.CharField(max_length=64)
+
+    objects = BTCSwapQuerySet.as_manager()

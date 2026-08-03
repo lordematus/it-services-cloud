@@ -28,3 +28,4 @@ class HomeViewTest(FinTrackViewTestMixin, TestCase):
         self.assertContains(response, reverse("fintrack:bank-account-inflow-list"))
         self.assertContains(response, reverse("fintrack:bank-account-outflow-list"))
         self.assertContains(response, reverse("fintrack:bank-account-transaction-list"))
+        self.assertContains(response, reverse("fintrack:btc-swap-list"))
