@@ -18,10 +18,12 @@ from fintrack.views.bank_account import (
     BankAccountTransactionUpdateView,
     BankAccountUpdateView,
 )
+from fintrack.views.home import HomeView
 
 app_name = "fintrack"
 
 urlpatterns = [
+    path("", HomeView.as_view(), name="home"),
     path(
         "bank-account/",
         include(

@@ -14,7 +14,7 @@ FinTrack
         <details class="dropdown">
           <summary>Services</summary>
           <ul dir="rtl">
-            <li><a href="#">Home</a></li>
+            <li><a href="{% url 'fintrack:home' %}">Home</a></li>
             <li><a href="{% url 'fintrack:bank-account-transaction-list' %}">Bank Transactions</a></li>
             <li><a href="{% url 'fintrack:bank-account-inflow-list' %}">Bank Inflows</a></li>
             <li><a href="{% url 'fintrack:bank-account-outflow-list' %}">Bank Outflows</a></li>
