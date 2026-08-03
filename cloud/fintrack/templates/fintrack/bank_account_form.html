@@ -13,7 +13,7 @@
         </h1>
         <nav aria-label="breadcrumb">
             <ul>
-                <li><a href="#">Home</a></li>
+                <li><a href="{% url 'fintrack:home' %}">Home</a></li>
                 <li><a href="{% url 'fintrack:bank-account-list' %}">Bank Accounts</a></li>
                 <li>
                     {% if bank_account %}

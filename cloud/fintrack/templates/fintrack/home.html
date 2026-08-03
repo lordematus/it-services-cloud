@@ -1,0 +1,32 @@
+{% extends "fintrack/_base.html" %}
+
+{% block main %}
+<section>
+    <hgroup>
+        <h1>FinTrack</h1>
+        <nav aria-label="breadcrumb">
+            <ul>
+              <li>Home</li>
+            </ul>
+          </nav>
+    </hgroup>
+    <p>Track bank accounts, inflows, outflows, and transfers in one place.</p>
+</section>
+
+<section>
+    <div class="grid">
+        <div>
+            <a href="{% url 'fintrack:bank-account-list' %}" role="button" tabindex="0" style="width: 100%;">Bank Accounts</a>
+        </div>
+        <div>
+            <a href="{% url 'fintrack:bank-account-inflow-list' %}" role="button" tabindex="0" style="width: 100%;">Bank Inflows</a>
+        </div>
+        <div>
+            <a href="{% url 'fintrack:bank-account-outflow-list' %}" role="button" tabindex="0" style="width: 100%;">Bank Outflows</a>
+        </div>
+        <div>
+            <a href="{% url 'fintrack:bank-account-transaction-list' %}" role="button" tabindex="0" style="width: 100%;">Bank Transactions</a>
+        </div>
+    </div>
+</section>
+{% endblock main %}
