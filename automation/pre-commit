@@ -1,2 +1,2 @@
 #!/bin/sh
-uvx invoke qa
+invoke qa

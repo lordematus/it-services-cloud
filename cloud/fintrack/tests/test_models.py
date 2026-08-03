@@ -1,235 +1,236 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django.db.models import TextChoices
 from django.db.utils import IntegrityError
 from django.test import TestCase
 from django.utils import timezone
 from model_bakery import baker
 
-from fintrack.models import BankAccount, BankTransactionStatus
+from fintrack.models import (
+    BankAccount,
+    BankAccountInflow,
+    BankAccountOutflow,
+    BankAccountTransaction,
+    BankTransactionStatus,
+)
+
+
+class Recipe(TextChoices):
+    PROFILE = "fintrack.tests.profile"
+    BANK_ACCOUNT = "fintrack.tests.bank_account"
+    BANK_ACCOUNT_TRANSACTION_COMPLETED = "fintrack.tests.bank_account_transaction_completed"
+    BANK_ACCOUNT_TRANSACTION_PROCESSING = "fintrack.tests.bank_account_transaction_processing"
+    BANK_ACCOUNT_TRANSACTION_PENDING = "fintrack.tests.bank_account_transaction_pending"
+    BANK_ACCOUNT_INFLOW = "fintrack.tests.bank_account_inflow"
+    BANK_ACCOUNT_OUTFLOW = "fintrack.tests.bank_account_outflow"
 
 
 class BankAccountTest(TestCase):
-    def setUp(self):
-        self.recipe = "fintrack.tests.bank_account"
-
     def test_unique_constraint_profile_and_name(self):
-        account = baker.make_recipe(self.recipe)
+        account = baker.make_recipe(Recipe.BANK_ACCOUNT)
         with self.assertRaises(IntegrityError):
-            baker.make_recipe(self.recipe, profile=account.profile, name=account.name)
+            baker.make_recipe(Recipe.BANK_ACCOUNT, profile=account.profile, name=account.name)
 
 
 class BankAccountQuerySetTest(TestCase):
-    def setUp(self):
-        self.recipe = "fintrack.tests.bank_transaction"
-        profile = baker.make_recipe("fintrack.tests.profile")
-        self.account_a = baker.make_recipe(
-            "fintrack.tests.bank_account", profile=profile, name="A"
-        )
-        self.account_b = baker.make_recipe(
-            "fintrack.tests.bank_account", profile=profile, name="B"
-        )
-
-    def test_balance_with_no_transactions(self):
-        balance = BankAccount.objects.balance().get(pk=self.account_a.pk).balance
-        self.assertEqual(balance, Decimal(0))
-
-    def test_balance_with_incoming_transactions(self):
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_b,
-            destination=self.account_a,
-            amount=Decimal("100.00"),
-            status=BankTransactionStatus.COMPLETED,
-        )
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_b,
-            destination=self.account_a,
-            amount=Decimal("50.00"),
-            status=BankTransactionStatus.COMPLETED,
-        )
-        balance = BankAccount.objects.balance().get(pk=self.account_a.pk).balance
-        self.assertEqual(balance, Decimal("150.00"))
-
-    def test_balance_with_outgoing_transactions(self):
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_a,
-            destination=self.account_b,
-            amount=Decimal("75.00"),
-            status=BankTransactionStatus.COMPLETED,
-        )
-        balance = BankAccount.objects.balance().get(pk=self.account_a.pk).balance
-        self.assertEqual(balance, Decimal("-75.00"))
-
-    def test_balance_with_incoming_and_outgoing(self):
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_b,
-            destination=self.account_a,
-            amount=Decimal("200.00"),
-            status=BankTransactionStatus.COMPLETED,
-        )
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_a,
-            destination=self.account_b,
-            amount=Decimal("80.00"),
-            status=BankTransactionStatus.COMPLETED,
-        )
-        balance = BankAccount.objects.balance().get(pk=self.account_a.pk).balance
-        self.assertEqual(balance, Decimal("120.00"))
-
-    def test_balance_excludes_pending_by_default(self):
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_b,
-            destination=self.account_a,
-            amount=Decimal("100.00"),
-            status=BankTransactionStatus.PENDING,
-        )
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_b,
-            destination=self.account_a,
-            amount=Decimal("50.00"),
-            status=BankTransactionStatus.COMPLETED,
-        )
-        balance = BankAccount.objects.balance().get(pk=self.account_a.pk).balance
-        self.assertEqual(balance, Decimal("50.00"))
-
-    def test_balance_with_custom_statuses(self):
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_b,
-            destination=self.account_a,
-            amount=Decimal("100.00"),
-            status=BankTransactionStatus.PENDING,
-        )
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_b,
-            destination=self.account_a,
-            amount=Decimal("50.00"),
-            status=BankTransactionStatus.COMPLETED,
-        )
-        balance = (
-            BankAccount.objects.balance(
-                statuses=[BankTransactionStatus.PENDING],
+    def get_balance(self, account, timestamp=None, statuses=None):
+        return (
+            BankAccount.objects.with_balance(
+                timestamp=timestamp,
+                statuses=statuses,
             )
-            .get(pk=self.account_a.pk)
+            .get(pk=account.pk)
             .balance
         )
-        self.assertEqual(balance, Decimal("100.00"))
+
+    def setUp(self):
+        self.account1 = baker.make_recipe(Recipe.BANK_ACCOUNT)
+        self.account2 = baker.make_recipe(Recipe.BANK_ACCOUNT)
+
+        self.user1 = self.account1.profile.user
+        self.user2 = self.account2.profile.user
+
+        self.now = timezone.now()
+        self.d1 = self.now - timedelta(days=1)
+        self.d2 = self.now - timedelta(days=2)
+
+    def test_for_user(self):
+        result1 = BankAccount.objects.for_user(self.user1).get()
+        result2 = BankAccount.objects.for_user(self.user2).get()
+        self.assertEqual(result1.pk, self.account1.pk)
+        self.assertEqual(result2.pk, self.account2.pk)
+
+    def test_balance_with_no_transactions(self):
+        self.assertEqual(self.get_balance(self.account1), Decimal(0))
+        self.assertEqual(self.get_balance(self.account2), Decimal(0))
+
+    def test_balance_with_transactions(self):
+        transaction1 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED,
+            origin=self.account1,
+            destination=self.account2,
+        )
+        transaction2 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED,
+            origin=self.account1,
+            destination=self.account2,
+        )
+        total = transaction1.amount + transaction2.amount
+        self.assertEqual(self.get_balance(self.account1), -total)
+        self.assertEqual(self.get_balance(self.account2), total)
+
+    def test_balance_excludes_pending_transactions_by_default(self):
+        baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_PENDING,
+            origin=self.account1,
+            destination=self.account2,
+        )
+        self.assertEqual(self.get_balance(self.account1), Decimal(0))
+        self.assertEqual(self.get_balance(self.account2), Decimal(0))
+
+    def test_balance_with_custom_statuses(self):
+        transaction1 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_PENDING,
+            origin=self.account1,
+            destination=self.account2,
+        )
+        transaction2 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_PROCESSING,
+            origin=self.account1,
+            destination=self.account2,
+        )
+        total = transaction1.amount + transaction2.amount
+        statuses = [BankTransactionStatus.PENDING, BankTransactionStatus.PROCESSING]
+        self.assertEqual(self.get_balance(self.account1, statuses=statuses), -total)
+        self.assertEqual(self.get_balance(self.account2, statuses=statuses), total)
 
     def test_balance_with_timestamp_filter(self):
-        now = timezone.now()
-        yesterday = now - timedelta(days=1)
-        tomorrow = now + timedelta(days=1)
+        transaction1 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED,
+            origin=self.account1,
+            destination=self.account2,
+            timestamp=self.d2,
+        )
+        transaction2 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED,
+            origin=self.account1,
+            destination=self.account2,
+            timestamp=self.d1,
+        )
+        transaction3 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED,
+            origin=self.account1,
+            destination=self.account2,
+            timestamp=self.now,
+        )
 
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_b,
-            destination=self.account_a,
-            amount=Decimal("100.00"),
-            status=BankTransactionStatus.COMPLETED,
-            timestamp=yesterday,
-        )
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_b,
-            destination=self.account_a,
-            amount=Decimal("200.00"),
-            status=BankTransactionStatus.COMPLETED,
-            timestamp=tomorrow,
-        )
-        balance = (
-            BankAccount.objects.balance(timestamp=now).get(pk=self.account_a.pk).balance
-        )
-        self.assertEqual(balance, Decimal("100.00"))
+        total_d2 = transaction1.amount
+        total_d1 = transaction1.amount + transaction2.amount
+        total_now = transaction1.amount + transaction2.amount + transaction3.amount
+        self.assertEqual(self.get_balance(account=self.account1, timestamp=self.d2), -total_d2)
+        self.assertEqual(self.get_balance(account=self.account1, timestamp=self.d1), -total_d1)
+        self.assertEqual(self.get_balance(account=self.account1, timestamp=self.now), -total_now)
+        self.assertEqual(self.get_balance(account=self.account2, timestamp=self.d2), total_d2)
+        self.assertEqual(self.get_balance(account=self.account2, timestamp=self.d1), total_d1)
+        self.assertEqual(self.get_balance(account=self.account2, timestamp=self.now), total_now)
 
     def test_balance_with_inflow(self):
-        baker.make_recipe(
-            "fintrack.tests.inflow",
-            account=self.account_a,
-            amount=Decimal("500.00"),
-        )
-        baker.make_recipe(
-            "fintrack.tests.inflow",
-            account=self.account_a,
-            amount=Decimal("300.00"),
-        )
-        balance = BankAccount.objects.balance().get(pk=self.account_a.pk).balance
-        self.assertEqual(balance, Decimal("800.00"))
+        inflow1 = baker.make_recipe(Recipe.BANK_ACCOUNT_INFLOW, account=self.account1)
+        inflow2 = baker.make_recipe(Recipe.BANK_ACCOUNT_INFLOW, account=self.account1)
+        self.assertEqual(self.get_balance(self.account1), inflow1.amount + inflow2.amount)
 
     def test_balance_with_outflow(self):
-        baker.make_recipe(
-            "fintrack.tests.outflow",
-            account=self.account_a,
-            amount=Decimal("150.00"),
-        )
-        balance = BankAccount.objects.balance().get(pk=self.account_a.pk).balance
-        self.assertEqual(balance, Decimal("-150.00"))
+        outflow = baker.make_recipe(Recipe.BANK_ACCOUNT_OUTFLOW, account=self.account1)
+        self.assertEqual(self.get_balance(self.account1), -outflow.amount)
 
     def test_balance_with_inflow_outflow_and_transactions(self):
-        baker.make_recipe(
-            "fintrack.tests.inflow",
-            account=self.account_a,
-            amount=Decimal("1000.00"),
+        inflow = baker.make_recipe(Recipe.BANK_ACCOUNT_INFLOW, account=self.account1)
+        outflow = baker.make_recipe(Recipe.BANK_ACCOUNT_OUTFLOW, account=self.account1)
+        incoming = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED,
+            origin=self.account2,
+            destination=self.account1,
         )
-        baker.make_recipe(
-            "fintrack.tests.outflow",
-            account=self.account_a,
-            amount=Decimal("200.00"),
+        outgoing = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED,
+            origin=self.account1,
+            destination=self.account2,
         )
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_b,
-            destination=self.account_a,
-            amount=Decimal("300.00"),
-            status=BankTransactionStatus.COMPLETED,
-        )
-        baker.make_recipe(
-            self.recipe,
-            origin=self.account_a,
-            destination=self.account_b,
-            amount=Decimal("100.00"),
-            status=BankTransactionStatus.COMPLETED,
-        )
-        balance = BankAccount.objects.balance().get(pk=self.account_a.pk).balance
-        self.assertEqual(balance, Decimal("1000.00"))
+
+        expected = inflow.amount - outflow.amount + incoming.amount - outgoing.amount
+        self.assertEqual(self.get_balance(self.account1), expected)
 
     def test_balance_inflow_outflow_with_timestamp_filter(self):
-        now = timezone.now()
-        yesterday = now - timedelta(days=1)
-        tomorrow = now + timedelta(days=1)
+        inflow_d2 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_INFLOW,
+            account=self.account1,
+            timestamp=self.d2,
+        )
+        inflow_d1 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_INFLOW,
+            account=self.account1,
+            timestamp=self.d1,
+        )
 
-        baker.make_recipe(
-            "fintrack.tests.inflow",
-            account=self.account_a,
-            amount=Decimal("500.00"),
-            timestamp=yesterday,
+        outflow_d2 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_OUTFLOW,
+            account=self.account1,
+            timestamp=self.d2,
         )
-        baker.make_recipe(
-            "fintrack.tests.inflow",
-            account=self.account_a,
-            amount=Decimal("700.00"),
-            timestamp=tomorrow,
+        outflow_d1 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_OUTFLOW,
+            account=self.account1,
+            timestamp=self.d1,
         )
-        baker.make_recipe(
-            "fintrack.tests.outflow",
-            account=self.account_a,
-            amount=Decimal("100.00"),
-            timestamp=yesterday,
+
+        total_d2 = inflow_d2.amount - outflow_d2.amount
+        total_d1 = inflow_d2.amount + inflow_d1.amount - outflow_d2.amount - outflow_d1.amount
+
+        self.assertEqual(self.get_balance(self.account1, timestamp=self.d2), total_d2)
+        self.assertEqual(self.get_balance(self.account1, timestamp=self.d1), total_d1)
+        self.assertEqual(self.get_balance(self.account1, timestamp=self.now), total_d1)
+
+
+class BankAccountTransactionQuerySetTest(TestCase):
+    def test_for_user(self):
+        profile = baker.make_recipe(Recipe.PROFILE)
+        account1 = baker.make_recipe(Recipe.BANK_ACCOUNT, profile=profile)
+        account2 = baker.make_recipe(Recipe.BANK_ACCOUNT, profile=profile)
+
+        transaction1 = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED, origin=account1, destination=account2
         )
-        baker.make_recipe(
-            "fintrack.tests.outflow",
-            account=self.account_a,
-            amount=Decimal("900.00"),
-            timestamp=tomorrow,
-        )
-        balance = (
-            BankAccount.objects.balance(timestamp=now).get(pk=self.account_a.pk).balance
-        )
-        self.assertEqual(balance, Decimal("400.00"))
+        transaction2 = baker.make_recipe(Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED, origin=account1)
+        transaction3 = baker.make_recipe(Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED)
+
+        queryset = BankAccountTransaction.objects.for_user(profile.user)
+        self.assertIn(transaction1, queryset)
+        self.assertNotIn(transaction2, queryset)
+        self.assertNotIn(transaction3, queryset)
+
+
+class BankAccountInflowQuerySetTest(TestCase):
+    def test_for_user(self):
+        inflow1 = baker.make_recipe(Recipe.BANK_ACCOUNT_INFLOW)
+        inflow2 = baker.make_recipe(Recipe.BANK_ACCOUNT_INFLOW)
+        user1 = inflow1.account.profile.user
+        user2 = inflow2.account.profile.user
+
+        self.assertIn(inflow1, BankAccountInflow.objects.for_user(user1))
+        self.assertIn(inflow2, BankAccountInflow.objects.for_user(user2))
+        self.assertNotIn(inflow1, BankAccountInflow.objects.for_user(user2))
+        self.assertNotIn(inflow2, BankAccountInflow.objects.for_user(user1))
+
+
+class BankAccountOutflowQuerySetTest(TestCase):
+    def test_for_user(self):
+        outflow1 = baker.make_recipe(Recipe.BANK_ACCOUNT_OUTFLOW)
+        outflow2 = baker.make_recipe(Recipe.BANK_ACCOUNT_OUTFLOW)
+        user1 = outflow1.account.profile.user
+        user2 = outflow2.account.profile.user
+
+        self.assertIn(outflow1, BankAccountOutflow.objects.for_user(user1))
+        self.assertIn(outflow2, BankAccountOutflow.objects.for_user(user2))
+        self.assertNotIn(outflow1, BankAccountOutflow.objects.for_user(user2))
+        self.assertNotIn(outflow2, BankAccountOutflow.objects.for_user(user1))

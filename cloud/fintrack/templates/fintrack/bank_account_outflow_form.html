@@ -1,0 +1,50 @@
+{% extends "fintrack/_base.html" %}
+{% load humanize %}
+
+{% block main %}
+<section>
+    <hgroup>
+        <h1>
+            {% if bank_account_outflow %}
+                {{ bank_account_outflow.account.name }} — {{ bank_account_outflow.amount|floatformat:2|intcomma }}
+            {% else %}
+                New Outflow
+            {% endif %}
+        </h1>
+        <nav aria-label="breadcrumb">
+            <ul>
+                <li><a href="#">Home</a></li>
+                <li><a href="{% url 'fintrack:bank-account-outflow-list' %}">Bank Outflows</a></li>
+                <li>
+                    {% if bank_account_outflow %}
+                        Edit
+                    {% else %}
+                        New
+                    {% endif %}
+                </li>
+            </ul>
+        </nav>
+    </hgroup>
+</section>
+
+<section>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        <div class="grid">
+            <div>
+                <button type="submit">Save</button>
+            </div>
+            <div>
+                <a href="{% url 'fintrack:bank-account-outflow-list' %}" role="button" tabindex="0" class="secondary" style="width: 100%;">Cancel</a>
+            </div>
+            {% if bank_account_outflow %}
+                <div>
+                    <a href="{% url 'fintrack:bank-account-outflow-delete' bank_account_outflow.pk %}" role="button" tabindex="0" class="outline secondary" style="width: 100%;">Delete</a>
+                </div>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock main %}

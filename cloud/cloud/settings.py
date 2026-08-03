@@ -45,11 +45,13 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.humanize",
     # Local apps
     "accounts",
     "langlearn",
     "gradehub",
     "fintrack",
+    "core",
 ]
 
 MIDDLEWARE = [
@@ -160,6 +162,15 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+
+
+# Development settings
+# https://django-debug-toolbar.readthedocs.io/en/latest/installation.html
+
+if ENVIRONMENT == "development":
+    INSTALLED_APPS.append("debug_toolbar")
+    MIDDLEWARE.insert(0, "debug_toolbar.middleware.DebugToolbarMiddleware")
+    INTERNAL_IPS = ["127.0.0.1"]
 
 
 # Production settings

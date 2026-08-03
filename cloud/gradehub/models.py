@@ -21,9 +21,7 @@ class Course(models.Model):
 
 
 class Student(models.Model):
-    course = models.ForeignKey(
-        Course, on_delete=models.CASCADE, related_name="students"
-    )
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="students")
     name = models.CharField(max_length=255)
     active_first_term = models.BooleanField(default=True)
     active_second_term = models.BooleanField(default=True)

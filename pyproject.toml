@@ -17,6 +17,7 @@ dependencies = [
 
 [tool.ruff]
 extend-exclude = ["*/migrations/*"]
+line-length = 100
 
 [tool.ruff.lint]
 ignore = ["RUF012"]
@@ -28,6 +29,10 @@ addopts = "-n auto"
 
 [dependency-groups]
 dev = [
+    "djade>=1.9.0",
+    "django-debug-toolbar>=7.0.0",
+    "faker>=40.36.0",
+    "invoke>=3.0.3",
     "model-bakery>=1.24.0",
     "pytest>=9.1.1",
     "pytest-django>=4.12.0",

@@ -37,9 +37,7 @@ class TextCollection(models.Model):
         related_name="text_collections",
     )
     name = models.CharField(max_length=255)
-    language = models.CharField(
-        max_length=2, choices=Languages.choices, default=Languages.ENGLISH
-    )
+    language = models.CharField(max_length=2, choices=Languages.choices, default=Languages.ENGLISH)
     level = models.CharField(max_length=2, choices=Levels.choices, default=Levels.A1)
 
     def __str__(self):
@@ -47,9 +45,7 @@ class TextCollection(models.Model):
 
 
 class Text(models.Model):
-    collection = models.ForeignKey(
-        TextCollection, on_delete=models.CASCADE, related_name="texts"
-    )
+    collection = models.ForeignKey(TextCollection, on_delete=models.CASCADE, related_name="texts")
     name = models.CharField(max_length=255)
     content = models.TextField()
     audio = models.FileField(upload_to=model_upload_to, null=True, blank=True)
@@ -70,9 +66,7 @@ class WordCard(models.Model):
     audio = models.FileField(upload_to=model_upload_to, null=True, blank=True)
     image = models.ImageField(upload_to=model_upload_to, null=True, blank=True)
     level = models.CharField(max_length=2, choices=Levels.choices, default=Levels.A1)
-    language = models.CharField(
-        max_length=2, choices=Languages.choices, default=Languages.ENGLISH
-    )
+    language = models.CharField(max_length=2, choices=Languages.choices, default=Languages.ENGLISH)
 
 
 class PhraseCard(models.Model):
@@ -84,6 +78,4 @@ class PhraseCard(models.Model):
     phrase = models.CharField(max_length=255)
     meaning = models.CharField(max_length=255, blank=True, default="")
     audio = models.FileField(upload_to=model_upload_to, null=True, blank=True)
-    language = models.CharField(
-        max_length=2, choices=Languages.choices, default=Languages.ENGLISH
-    )
+    language = models.CharField(max_length=2, choices=Languages.choices, default=Languages.ENGLISH)
