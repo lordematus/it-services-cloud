@@ -1,3 +1,4 @@
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.db.models import TextChoices
@@ -14,6 +15,9 @@ from fintrack.views.bank_account import ContextObjectName, TemplateName, URLName
 class Recipe(TextChoices):
     PROFILE = "fintrack.tests.profile"
     BANK_ACCOUNT = "fintrack.tests.bank_account"
+    BANK_ACCOUNT_INFLOW = "fintrack.tests.bank_account_inflow"
+    BANK_ACCOUNT_TRANSACTION_COMPLETED = "fintrack.tests.bank_account_transaction_completed"
+    BANK_ACCOUNT_TRANSACTION_PENDING = "fintrack.tests.bank_account_transaction_pending"
 
 
 class BankAccountListViewTest(FinTrackViewTestMixin, TestCase):
@@ -45,6 +49,59 @@ class BankAccountListViewTest(FinTrackViewTestMixin, TestCase):
             accounts = response.context[ContextObjectName.BANK_ACCOUNT_LIST]
             self.assertIn(account2, accounts)
             self.assertNotIn(account1, accounts)
+
+    def test_total_balance_is_zero_when_no_accounts(self):
+        user = baker.make_recipe(Recipe.PROFILE).user
+        self.client.force_login(user)
+        response = self.client.get(reverse_lazy(URLName.BANK_ACCOUNT_LIST))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["total_balance"], Decimal(0))
+
+    def test_list_balances_and_total_balance(self):
+        profile = baker.make_recipe(Recipe.PROFILE)
+        account1 = baker.make_recipe(Recipe.BANK_ACCOUNT, profile=profile)
+        account2 = baker.make_recipe(Recipe.BANK_ACCOUNT, profile=profile)
+        other_account = baker.make_recipe(Recipe.BANK_ACCOUNT)
+
+        inflow = baker.make_recipe(Recipe.BANK_ACCOUNT_INFLOW, account=account1)
+        transfer = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED,
+            origin=account1,
+            destination=account2,
+        )
+        baker.make_recipe(Recipe.BANK_ACCOUNT_INFLOW, account=other_account)
+
+        self.client.force_login(profile.user)
+        response = self.client.get(reverse_lazy(URLName.BANK_ACCOUNT_LIST))
+        self.assertEqual(response.status_code, 200)
+
+        accounts = {
+            account.pk: account for account in response.context[ContextObjectName.BANK_ACCOUNT_LIST]
+        }
+        self.assertEqual(accounts[account1.pk].balance, inflow.amount - transfer.amount)
+        self.assertEqual(accounts[account2.pk].balance, transfer.amount)
+        self.assertEqual(
+            response.context["total_balance"],
+            accounts[account1.pk].balance + accounts[account2.pk].balance,
+        )
+        self.assertNotIn(other_account.pk, accounts)
+
+    def test_pending_transactions_do_not_affect_list_balances(self):
+        profile = baker.make_recipe(Recipe.PROFILE)
+        account1 = baker.make_recipe(Recipe.BANK_ACCOUNT, profile=profile)
+        account2 = baker.make_recipe(Recipe.BANK_ACCOUNT, profile=profile)
+        baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_PENDING,
+            origin=account1,
+            destination=account2,
+        )
+
+        self.client.force_login(profile.user)
+        response = self.client.get(reverse_lazy(URLName.BANK_ACCOUNT_LIST))
+        accounts = list(response.context[ContextObjectName.BANK_ACCOUNT_LIST])
+        self.assertEqual(accounts[0].balance, Decimal(0))
+        self.assertEqual(accounts[1].balance, Decimal(0))
+        self.assertEqual(response.context["total_balance"], Decimal(0))
 
 
 class BankAccountCreateViewTest(FinTrackViewTestMixin, TestCase):
