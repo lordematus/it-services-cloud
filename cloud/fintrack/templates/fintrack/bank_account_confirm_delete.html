@@ -9,7 +9,7 @@
             <ul>
               <li><a href="{% url 'fintrack:home' %}">Home</a></li>
               <li><a href="{% url 'fintrack:bank-account-list' %}">Bank Accounts</a></li>
-              <li>{{ bank_account.name }}</li>
+              <li><a href="{% url 'fintrack:bank-account-detail' bank_account.pk %}">{{ bank_account.name }}</a></li>
             </ul>
           </nav>
     </hgroup>
@@ -23,7 +23,7 @@
         {% csrf_token %}
         {{ form.as_p }}
         <button type="submit">Confirm Delete</button>
-        <a href="{% url 'fintrack:bank-account-update' bank_account.pk %}" role="button" tabindex="0" class="outline secondary" style="width: 100%;">Cancel</a>
+        <a href="{% url 'fintrack:bank-account-detail' bank_account.pk %}" role="button" tabindex="0" class="outline secondary" style="width: 100%;">Cancel</a>
     </form>
 </section>
 {% endblock main %}

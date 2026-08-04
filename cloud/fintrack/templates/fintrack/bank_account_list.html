@@ -26,7 +26,7 @@
             {% for bank_account in bank_accounts %}
             <tr>
                 <th scope="row">
-                    <a href="{% url 'fintrack:bank-account-update' bank_account.id %}">{{ bank_account.name }}</a>
+                    <a href="{% url 'fintrack:bank-account-detail' bank_account.id %}">{{ bank_account.name }}</a>
                 </th>
                 <td>{{ bank_account.balance|floatformat:2|intcomma }}</td>
             </tr>

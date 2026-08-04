@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.db.models import TextChoices
 from django.http import HttpResponseRedirect
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from fintrack.forms import (
     BankAccountCreateForm,
@@ -23,6 +23,7 @@ from fintrack.views import FinTrackProfileMixin, UserFormKwargsMixin
 
 class TemplateName(TextChoices):
     BANK_ACCOUNT_LIST = "fintrack/bank_account_list.html"
+    BANK_ACCOUNT_DETAIL = "fintrack/bank_account_detail.html"
     BANK_ACCOUNT_FORM = "fintrack/bank_account_form.html"
     BANK_ACCOUNT_DELETE = "fintrack/bank_account_confirm_delete.html"
     BANK_ACCOUNT_INFLOW_LIST = "fintrack/bank_account_inflow_list.html"
@@ -39,6 +40,7 @@ class TemplateName(TextChoices):
 class URLName(TextChoices):
     BANK_ACCOUNT_LIST = "fintrack:bank-account-list"
     BANK_ACCOUNT_CREATE = "fintrack:bank-account-create"
+    BANK_ACCOUNT_DETAIL = "fintrack:bank-account-detail"
     BANK_ACCOUNT_UPDATE = "fintrack:bank-account-update"
     BANK_ACCOUNT_DELETE = "fintrack:bank-account-delete"
     BANK_ACCOUNT_INFLOW_LIST = "fintrack:bank-account-inflow-list"
@@ -82,6 +84,22 @@ class BankAccountListView(FinTrackProfileMixin, ListView):
         return context
 
 
+class BankAccountDetailView(FinTrackProfileMixin, DetailView):
+    template_name = TemplateName.BANK_ACCOUNT_DETAIL
+    context_object_name = ContextObjectName.BANK_ACCOUNT_DETAIL
+
+    def get_queryset(self):
+        return BankAccount.objects.for_user(self.request.user).with_balance()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["activity"] = BankAccount.objects.activity(
+            self.request.user,
+            accounts=[self.object],
+        )
+        return context
+
+
 class BankAccountCreateView(FinTrackProfileMixin, CreateView):
     form_class = BankAccountCreateForm
     template_name = TemplateName.BANK_ACCOUNT_FORM
@@ -99,11 +117,13 @@ class BankAccountCreateView(FinTrackProfileMixin, CreateView):
 class BankAccountUpdateView(FinTrackProfileMixin, UpdateView):
     form_class = BankAccountUpdateForm
     template_name = TemplateName.BANK_ACCOUNT_FORM
-    success_url = reverse_lazy(URLName.BANK_ACCOUNT_LIST)
     context_object_name = ContextObjectName.BANK_ACCOUNT_DETAIL
 
     def get_queryset(self):
         return BankAccount.objects.for_user(self.request.user)
+
+    def get_success_url(self):
+        return reverse_lazy(URLName.BANK_ACCOUNT_DETAIL, kwargs={"pk": self.object.pk})
 
 
 class BankAccountDeleteView(FinTrackProfileMixin, DeleteView):

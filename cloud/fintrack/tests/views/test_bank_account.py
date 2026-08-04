@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from django.db.models import TextChoices
 from django.test import TestCase
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from model_bakery import baker
 
 from fintrack.forms import BankAccountCreateForm
@@ -16,6 +16,7 @@ class Recipe(TextChoices):
     PROFILE = "fintrack.tests.profile"
     BANK_ACCOUNT = "fintrack.tests.bank_account"
     BANK_ACCOUNT_INFLOW = "fintrack.tests.bank_account_inflow"
+    BANK_ACCOUNT_OUTFLOW = "fintrack.tests.bank_account_outflow"
     BANK_ACCOUNT_TRANSACTION_COMPLETED = "fintrack.tests.bank_account_transaction_completed"
     BANK_ACCOUNT_TRANSACTION_PENDING = "fintrack.tests.bank_account_transaction_pending"
 
@@ -103,6 +104,76 @@ class BankAccountListViewTest(FinTrackViewTestMixin, TestCase):
         self.assertEqual(accounts[1].balance, Decimal(0))
         self.assertEqual(response.context["total_balance"], Decimal(0))
 
+    def test_list_links_to_detail(self):
+        account = baker.make_recipe(Recipe.BANK_ACCOUNT)
+        self.client.force_login(account.profile.user)
+        response = self.client.get(reverse_lazy(URLName.BANK_ACCOUNT_LIST))
+        self.assertContains(
+            response, reverse(URLName.BANK_ACCOUNT_DETAIL, kwargs={"pk": account.pk})
+        )
+
+
+class BankAccountDetailViewTest(FinTrackViewTestMixin, TestCase):
+    def setUp(self):
+        self.profile = baker.make_recipe(Recipe.PROFILE)
+        self.account = baker.make_recipe(Recipe.BANK_ACCOUNT, profile=self.profile)
+        self.other_account = baker.make_recipe(Recipe.BANK_ACCOUNT, profile=self.profile)
+        self.client.force_login(self.profile.user)
+        self.url = reverse_lazy(URLName.BANK_ACCOUNT_DETAIL, kwargs={"pk": self.account.pk})
+
+    def get_access_control_test_url(self):
+        return reverse_lazy(URLName.BANK_ACCOUNT_DETAIL, kwargs={"pk": self.account.pk})
+
+    def test_get_request(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, TemplateName.BANK_ACCOUNT_DETAIL)
+        self.assertEqual(response.context[ContextObjectName.BANK_ACCOUNT_DETAIL], self.account)
+        self.assertContains(
+            response, reverse(URLName.BANK_ACCOUNT_UPDATE, kwargs={"pk": self.account.pk})
+        )
+
+    def test_displays_account_activity(self):
+        inflow = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_INFLOW,
+            account=self.account,
+            description="detail-inflow",
+        )
+        outflow = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_OUTFLOW,
+            account=self.account,
+            description="detail-outflow",
+        )
+        transfer = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED,
+            origin=self.account,
+            destination=self.other_account,
+            description="detail-transfer",
+        )
+        baker.make_recipe(
+            Recipe.BANK_ACCOUNT_INFLOW,
+            account=self.other_account,
+            description="other-account-inflow",
+        )
+
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        activity = list(response.context["activity"])
+        descriptions = {row["description"] for row in activity}
+        kinds = {row["kind"] for row in activity}
+        self.assertEqual(len(activity), 3)
+        self.assertEqual(
+            descriptions, {inflow.description, outflow.description, transfer.description}
+        )
+        self.assertEqual(kinds, {"inflow", "outflow", "transaction"})
+        self.assertNotIn("other-account-inflow", descriptions)
+
+    def test_cannot_view_other_users_account(self):
+        other_account = baker.make_recipe(Recipe.BANK_ACCOUNT)
+        self.client.force_login(other_account.profile.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 404)
+
 
 class BankAccountCreateViewTest(FinTrackViewTestMixin, TestCase):
     def setUp(self):
@@ -154,7 +225,9 @@ class BankAccountUpdateViewTest(FinTrackViewTestMixin, TestCase):
     def test_post_request_with_valid_data(self):
         new_name = "Updated Account"
         response = self.client.post(self.url, data={"name": new_name})
-        self.assertRedirects(response, reverse_lazy(URLName.BANK_ACCOUNT_LIST))
+        self.assertRedirects(
+            response, reverse_lazy(URLName.BANK_ACCOUNT_DETAIL, kwargs={"pk": self.account.pk})
+        )
         self.account.refresh_from_db()
         self.assertEqual(self.account.name, new_name)
 
