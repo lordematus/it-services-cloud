@@ -249,3 +249,103 @@ class BTCSwapQuerySetTest(TestCase):
         self.assertIn(swap2, BTCSwap.objects.for_user(user2))
         self.assertNotIn(swap1, BTCSwap.objects.for_user(user2))
         self.assertNotIn(swap2, BTCSwap.objects.for_user(user1))
+
+
+class BankAccountQuerySetActivityTest(TestCase):
+    def setUp(self):
+        self.profile = baker.make_recipe(Recipe.PROFILE)
+        self.user = self.profile.user
+        self.account1 = baker.make_recipe(Recipe.BANK_ACCOUNT, profile=self.profile)
+        self.account2 = baker.make_recipe(Recipe.BANK_ACCOUNT, profile=self.profile)
+        self.other_account = baker.make_recipe(Recipe.BANK_ACCOUNT)
+
+        self.now = timezone.now()
+        self.d1 = self.now - timedelta(days=1)
+        self.d2 = self.now - timedelta(days=2)
+
+        self.inflow = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_INFLOW,
+            account=self.account1,
+            amount=Decimal("100.00"),
+            description="inflow-1",
+            timestamp=self.d2,
+        )
+        self.outflow = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_OUTFLOW,
+            account=self.account2,
+            amount=Decimal("40.00"),
+            description="outflow-2",
+            timestamp=self.d1,
+        )
+        self.transaction = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_TRANSACTION_COMPLETED,
+            origin=self.account1,
+            destination=self.account2,
+            amount=Decimal("25.00"),
+            description="transfer-1-2",
+            timestamp=self.now,
+        )
+        self.other_inflow = baker.make_recipe(
+            Recipe.BANK_ACCOUNT_INFLOW,
+            account=self.other_account,
+            amount=Decimal("999.00"),
+            description="other-user",
+            timestamp=self.now,
+        )
+
+    def activity_rows(self, user, accounts=None):
+        return list(BankAccount.objects.activity(user, accounts=accounts))
+
+    def test_returns_user_activity_without_accounts_filter(self):
+        rows = self.activity_rows(self.user)
+        self.assertEqual(len(rows), 3)
+        by_kind = {row["kind"]: row for row in rows}
+        self.assertEqual(by_kind["inflow"]["amount"], self.inflow.amount)
+        self.assertEqual(by_kind["inflow"]["description"], self.inflow.description)
+        self.assertEqual(by_kind["outflow"]["amount"], self.outflow.amount)
+        self.assertEqual(by_kind["transaction"]["amount"], self.transaction.amount)
+        self.assertNotIn(self.other_inflow.description, [row["description"] for row in rows])
+
+    def test_excludes_other_users_activity(self):
+        rows = self.activity_rows(self.other_account.profile.user)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["description"], self.other_inflow.description)
+        self.assertEqual(rows[0]["kind"], "inflow")
+
+    def test_filter_by_single_account(self):
+        rows = self.activity_rows(self.user, accounts=[self.account1])
+        kinds = {row["kind"] for row in rows}
+        descriptions = {row["description"] for row in rows}
+        self.assertEqual(kinds, {"inflow", "transaction"})
+        self.assertIn(self.inflow.description, descriptions)
+        self.assertIn(self.transaction.description, descriptions)
+        self.assertNotIn(self.outflow.description, descriptions)
+
+    def test_filter_by_multiple_accounts(self):
+        rows = self.activity_rows(self.user, accounts=[self.account1, self.account2])
+        self.assertEqual(len(rows), 3)
+        descriptions = {row["description"] for row in rows}
+        self.assertEqual(
+            descriptions,
+            {
+                self.inflow.description,
+                self.outflow.description,
+                self.transaction.description,
+            },
+        )
+
+    def test_empty_accounts_list_returns_no_rows(self):
+        rows = self.activity_rows(self.user, accounts=[])
+        self.assertEqual(rows, [])
+
+    def test_foreign_account_in_list_is_ignored(self):
+        rows = self.activity_rows(self.user, accounts=[self.other_account])
+        self.assertEqual(rows, [])
+
+    def test_ordered_by_timestamp_descending(self):
+        rows = self.activity_rows(self.user)
+        timestamps = [row["timestamp"] for row in rows]
+        self.assertEqual(timestamps, sorted(timestamps, reverse=True))
+        self.assertEqual(rows[0]["kind"], "transaction")
+        self.assertEqual(rows[1]["kind"], "outflow")
+        self.assertEqual(rows[2]["kind"], "inflow")

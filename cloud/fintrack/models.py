@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import models
-from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
+from django.db.models import CharField, DecimalField, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -61,6 +61,35 @@ class BankAccountQuerySet(models.QuerySet):
                 - subquery_sum(outflow_qs, "account")
             )
         )
+
+    def activity(self, user, accounts=None):
+        inflows = BankAccountInflow.objects.for_user(user)
+        outflows = BankAccountOutflow.objects.for_user(user)
+        transactions = BankAccountTransaction.objects.for_user(user)
+
+        if accounts is not None:
+            account_ids = [getattr(account, "pk", account) for account in accounts]
+            account_ids = list(
+                BankAccount.objects.for_user(user)
+                .filter(pk__in=account_ids)
+                .values_list("pk", flat=True)
+            )
+            inflows = inflows.filter(account_id__in=account_ids)
+            outflows = outflows.filter(account_id__in=account_ids)
+            transactions = transactions.filter(
+                Q(origin_id__in=account_ids) | Q(destination_id__in=account_ids)
+            )
+
+        fields = ("amount", "description", "timestamp", "kind")
+        inflow_qs = inflows.annotate(kind=Value("inflow", output_field=CharField())).values(*fields)
+        outflow_qs = outflows.annotate(kind=Value("outflow", output_field=CharField())).values(
+            *fields
+        )
+        transaction_qs = transactions.annotate(
+            kind=Value("transaction", output_field=CharField())
+        ).values(*fields)
+
+        return inflow_qs.union(outflow_qs, transaction_qs).order_by("-timestamp")
 
 
 class BankAccount(models.Model):
