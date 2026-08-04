@@ -3,6 +3,7 @@ from django.urls import include, path
 from fintrack.views.bank_account import (
     BankAccountCreateView,
     BankAccountDeleteView,
+    BankAccountDetailView,
     BankAccountInflowCreateView,
     BankAccountInflowDeleteView,
     BankAccountInflowListView,
@@ -58,6 +59,11 @@ urlpatterns = [
                     "create/",
                     BankAccountCreateView.as_view(),
                     name="bank-account-create",
+                ),
+                path(
+                    "<int:pk>/",
+                    BankAccountDetailView.as_view(),
+                    name="bank-account-detail",
                 ),
                 path(
                     "<int:pk>/update/",

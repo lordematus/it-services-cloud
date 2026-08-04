@@ -17,7 +17,7 @@
                 <li><a href="{% url 'fintrack:bank-account-list' %}">Bank Accounts</a></li>
                 <li>
                     {% if bank_account %}
-                        {{ bank_account.name }}
+                        <a href="{% url 'fintrack:bank-account-detail' bank_account.pk %}">{{ bank_account.name }}</a>
                     {% else %}
                         New
                     {% endif %}
@@ -37,7 +37,11 @@
                 <button type="submit">Save</button>
             </div>
             <div>
-                <a href="{% url 'fintrack:bank-account-list' %}" role="button" tabindex="0" class="secondary" style="width: 100%;">Cancel</a>
+                {% if bank_account %}
+                    <a href="{% url 'fintrack:bank-account-detail' bank_account.pk %}" role="button" tabindex="0" class="secondary" style="width: 100%;">Cancel</a>
+                {% else %}
+                    <a href="{% url 'fintrack:bank-account-list' %}" role="button" tabindex="0" class="secondary" style="width: 100%;">Cancel</a>
+                {% endif %}
             </div>
             {% if bank_account %}
                 <div>

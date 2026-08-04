@@ -1,0 +1,57 @@
+{% extends "fintrack/_base.html" %}
+{% load humanize %}
+
+{% block main %}
+<section>
+    <hgroup>
+        <h1>{{ bank_account.name }}</h1>
+        <nav aria-label="breadcrumb">
+            <ul>
+              <li><a href="{% url 'fintrack:home' %}">Home</a></li>
+              <li><a href="{% url 'fintrack:bank-account-list' %}">Bank Accounts</a></li>
+              <li>{{ bank_account.name }}</li>
+            </ul>
+          </nav>
+    </hgroup>
+    <p>Balance: <strong>{{ bank_account.balance|floatformat:2|intcomma }}</strong></p>
+</section>
+
+<section>
+    <div class="grid">
+        <div>
+            <a href="{% url 'fintrack:bank-account-update' bank_account.pk %}" role="button" tabindex="0" style="width: 100%;">Edit</a>
+        </div>
+        <div>
+            <a href="{% url 'fintrack:bank-account-list' %}" role="button" tabindex="0" class="secondary" style="width: 100%;">Back to list</a>
+        </div>
+    </div>
+</section>
+
+<section>
+    <h2>Activity</h2>
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Kind</th>
+                <th scope="col">Amount</th>
+                <th scope="col">Description</th>
+                <th scope="col">Timestamp</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in activity %}
+            <tr>
+                <td>{{ row.kind }}</td>
+                <td>{{ row.amount|floatformat:2|intcomma }}</td>
+                <td>{{ row.description }}</td>
+                <td>{{ row.timestamp }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4">No activity yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock main %}
