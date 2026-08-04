@@ -13,6 +13,7 @@ from fintrack.models import (
     BankAccountOutflow,
     BankAccountTransaction,
     BankTransactionStatus,
+    BTCSwap,
 )
 
 
@@ -24,6 +25,7 @@ class Recipe(TextChoices):
     BANK_ACCOUNT_TRANSACTION_PENDING = "fintrack.tests.bank_account_transaction_pending"
     BANK_ACCOUNT_INFLOW = "fintrack.tests.bank_account_inflow"
     BANK_ACCOUNT_OUTFLOW = "fintrack.tests.bank_account_outflow"
+    BTC_SWAP = "fintrack.tests.btc_swap"
 
 
 class BankAccountTest(TestCase):
@@ -234,3 +236,16 @@ class BankAccountOutflowQuerySetTest(TestCase):
         self.assertIn(outflow2, BankAccountOutflow.objects.for_user(user2))
         self.assertNotIn(outflow1, BankAccountOutflow.objects.for_user(user2))
         self.assertNotIn(outflow2, BankAccountOutflow.objects.for_user(user1))
+
+
+class BTCSwapQuerySetTest(TestCase):
+    def test_for_user(self):
+        swap1 = baker.make_recipe(Recipe.BTC_SWAP)
+        swap2 = baker.make_recipe(Recipe.BTC_SWAP)
+        user1 = swap1.profile.user
+        user2 = swap2.profile.user
+
+        self.assertIn(swap1, BTCSwap.objects.for_user(user1))
+        self.assertIn(swap2, BTCSwap.objects.for_user(user2))
+        self.assertNotIn(swap1, BTCSwap.objects.for_user(user2))
+        self.assertNotIn(swap2, BTCSwap.objects.for_user(user1))

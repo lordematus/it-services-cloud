@@ -5,6 +5,7 @@ from fintrack.models import (
     BankAccountInflow,
     BankAccountOutflow,
     BankAccountTransaction,
+    BTCSwap,
     FinTrackProfile,
 )
 
@@ -61,4 +62,27 @@ class BankAccountTransactionAdmin(admin.ModelAdmin):
         "destination__profile__user__username",
         "destination__profile__user__email",
         "description",
+    )
+
+
+@admin.register(BTCSwap)
+class BTCSwapAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "profile",
+        "timestamp",
+        "eur",
+        "eur_usd_fee",
+        "usd",
+        "usd_btc_fee",
+        "btc",
+        "transaction_hash",
+        "order_id",
+    )
+    list_filter = ("timestamp",)
+    search_fields = (
+        "profile__user__username",
+        "profile__user__email",
+        "transaction_hash",
+        "order_id",
     )

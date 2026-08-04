@@ -8,6 +8,7 @@ from fintrack.models import (
     BankAccountOutflow,
     BankAccountTransaction,
     BankTransactionStatus,
+    BTCSwap,
     FinTrackProfile,
 )
 
@@ -34,3 +35,14 @@ bank_account_transaction_processing = bank_account_transaction.extend(
 )
 bank_account_inflow = Recipe(BankAccountInflow, account=foreign_key(bank_account))
 bank_account_outflow = Recipe(BankAccountOutflow, account=foreign_key(bank_account))
+btc_swap = Recipe(
+    BTCSwap,
+    profile=foreign_key(profile),
+    eur=fake.pydecimal(left_digits=4, right_digits=2, positive=True),
+    eur_usd_fee=fake.pydecimal(left_digits=2, right_digits=2, positive=True),
+    usd=fake.pydecimal(left_digits=4, right_digits=2, positive=True),
+    usd_btc_fee=fake.pydecimal(left_digits=2, right_digits=2, positive=True),
+    btc=fake.pydecimal(left_digits=2, right_digits=8, positive=True),
+    transaction_hash=fake.sha256,
+    order_id=fake.uuid4,
+)

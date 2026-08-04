@@ -1,0 +1,50 @@
+{% extends "fintrack/_base.html" %}
+{% load humanize %}
+
+{% block main %}
+<section>
+    <hgroup>
+        <h1>
+            {% if btc_swap %}
+                {{ btc_swap.transaction_hash }}
+            {% else %}
+                New BTC Swap
+            {% endif %}
+        </h1>
+        <nav aria-label="breadcrumb">
+            <ul>
+                <li><a href="{% url 'fintrack:home' %}">Home</a></li>
+                <li><a href="{% url 'fintrack:btc-swap-list' %}">BTC Swaps</a></li>
+                <li>
+                    {% if btc_swap %}
+                        Edit
+                    {% else %}
+                        New
+                    {% endif %}
+                </li>
+            </ul>
+        </nav>
+    </hgroup>
+</section>
+
+<section>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        <div class="grid">
+            <div>
+                <button type="submit">Save</button>
+            </div>
+            <div>
+                <a href="{% url 'fintrack:btc-swap-list' %}" role="button" tabindex="0" class="secondary" style="width: 100%;">Cancel</a>
+            </div>
+            {% if btc_swap %}
+                <div>
+                    <a href="{% url 'fintrack:btc-swap-delete' btc_swap.pk %}" role="button" tabindex="0" class="outline secondary" style="width: 100%;">Delete</a>
+                </div>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock main %}
