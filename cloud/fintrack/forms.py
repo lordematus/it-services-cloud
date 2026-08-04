@@ -68,6 +68,7 @@ class BTCSwapForm(forms.ModelForm):
             "usd_btc_fee",
             "btc",
             "transaction_hash",
+            "order_id",
         ]
 
     def __init__(self, *args, user, **kwargs):

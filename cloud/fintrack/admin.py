@@ -77,10 +77,12 @@ class BTCSwapAdmin(admin.ModelAdmin):
         "usd_btc_fee",
         "btc",
         "transaction_hash",
+        "order_id",
     )
     list_filter = ("timestamp",)
     search_fields = (
         "profile__user__username",
         "profile__user__email",
         "transaction_hash",
+        "order_id",
     )

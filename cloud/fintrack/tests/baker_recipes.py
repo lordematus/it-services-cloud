@@ -44,4 +44,5 @@ btc_swap = Recipe(
     usd_btc_fee=fake.pydecimal(left_digits=2, right_digits=2, positive=True),
     btc=fake.pydecimal(left_digits=2, right_digits=8, positive=True),
     transaction_hash=fake.sha256,
+    order_id=fake.uuid4,
 )

@@ -57,6 +57,7 @@ class BTCSwapCreateViewTest(FinTrackViewTestMixin, TestCase):
             "usd_btc_fee": Decimal("5.00"),
             "btc": Decimal("0.01234567"),
             "transaction_hash": "b" * 64,
+            "order_id": "order-create-1",
         }
 
     def get_access_control_test_url(self):
@@ -112,6 +113,7 @@ class BTCSwapUpdateViewTest(FinTrackViewTestMixin, TestCase):
                 "usd_btc_fee": self.swap.usd_btc_fee,
                 "btc": self.swap.btc,
                 "transaction_hash": self.swap.transaction_hash,
+                "order_id": self.swap.order_id,
             },
         )
         self.assertRedirects(response, reverse_lazy(URLName.BTC_SWAP_LIST))

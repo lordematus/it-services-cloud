@@ -25,6 +25,7 @@
                 <th scope="col">USD/BTC Fee</th>
                 <th scope="col">BTC</th>
                 <th scope="col">Transaction Hash</th>
+                <th scope="col">Order ID</th>
             </tr>
         </thead>
         <tbody>
@@ -39,6 +40,7 @@
                 <td>{{ btc_swap.usd_btc_fee|floatformat:2|intcomma }}</td>
                 <td>{{ btc_swap.btc|floatformat:8 }}</td>
                 <td>{{ btc_swap.transaction_hash }}</td>
+                <td>{{ btc_swap.order_id }}</td>
             </tr>
             {% endfor %}
         </tbody>

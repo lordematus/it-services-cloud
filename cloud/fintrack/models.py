@@ -149,5 +149,6 @@ class BTCSwap(models.Model):
     usd_btc_fee = models.DecimalField(max_digits=12, decimal_places=2)
     btc = models.DecimalField(max_digits=16, decimal_places=8)
     transaction_hash = models.CharField(max_length=64)
+    order_id = models.CharField(max_length=64)
 
     objects = BTCSwapQuerySet.as_manager()

@@ -178,6 +178,7 @@ class BTCSwapFormTest(TestCase):
             "usd_btc_fee": Decimal("5.00"),
             "btc": Decimal("0.01234567"),
             "transaction_hash": "a" * 64,
+            "order_id": "order-" + "a" * 10,
         }
 
     def test_requires_user(self):
@@ -192,6 +193,7 @@ class BTCSwapFormTest(TestCase):
         self.assertEqual(swap.eur, self.data["eur"])
         self.assertEqual(swap.btc, self.data["btc"])
         self.assertEqual(swap.transaction_hash, self.data["transaction_hash"])
+        self.assertEqual(swap.order_id, self.data["order_id"])
         self.assertTrue(BTCSwap.objects.filter(pk=swap.pk).exists())
 
     def test_update_keeps_profile(self):
@@ -204,6 +206,7 @@ class BTCSwapFormTest(TestCase):
             "usd_btc_fee": swap.usd_btc_fee,
             "btc": swap.btc,
             "transaction_hash": swap.transaction_hash,
+            "order_id": swap.order_id,
         }
         form = BTCSwapForm(data=data, user=self.user, instance=swap)
         self.assertTrue(form.is_valid(), form.errors)
